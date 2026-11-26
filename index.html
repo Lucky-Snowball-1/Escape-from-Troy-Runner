@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Escape From Troy Runner</title>
+
+    <style>
+
+        body {
+            text-align: center;
+            font-family: Arial;
+        }
+
+        #gameArea {
+            width: 600px;
+            height: 500px;
+            border: 2px solid black;
+            margin: auto;
+            position: relative;
+            overflow: hidden;
+            background: lightblue;
+        }
+
+        .lane {
+            position: absolute;
+            top: 0;
+            width: 200px;
+            height: 800px;
+            border-left: 1px dashed gray;
+        }
+
+        #lane1 { left: 0px; }
+        #lane2 { left: 200px; }
+        #lane3 { left: 400px; }
+
+        #player {
+            width: 80px;
+            height: 80px;
+            position: absolute;
+            bottom: 20px;
+        }
+
+        #obstacle {
+            width: 80px;
+            height: 80px;
+            position: absolute;
+            top: 0;
+        }
+
+  #pause {
+            width: 80px;
+            height: 80px;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+#pauseText {
+    color: red;
+    font-size: 40px;
+}
+
+    </style>
+</head>
+
+<body>
+
+<h1>Escape From Troy Runner</h1>
+
+<h2>Score: <span id="score">0</span></h2>
+
+<h2>High Score: <span id="highScore">0</span></h2>
+
+<h2>Health: <span id="health">3</span></h2>
+
+<h2 id="pauseText"></h2>
+
+<button id="saveButton">Save Game</button>
+
+<div id="gameArea">
+
+    <div id="lane1" class="lane"></div>
+    <div id="lane2" class="lane"></div>
+    <div id="lane3" class="lane"></div>
+
+    <img id="player" src="aeneas.png">
+    <img id="obstacle" src="trojan_horse.png">
+    <img id="pause" src="pause.png">
+
+
+</div>
+
+<script>
+
+const player = document.getElementById("player");
+
+let walkFrame = 1;
+
+setInterval(() => {
+
+    if (gamePaused) {
+        return;
+    }
+
+    if (walkFrame === 1) {
+
+        player.src = "aeneas_walk2.png";
+        walkFrame = 2;
+
+    } else {
+
+        player.src = "aeneas_walk1.png";
+        walkFrame = 1;
+
+    }
+
+}, 200);
+
+const obstacle = document.getElementById("obstacle");
+const scoreText = document.getElementById("score");
+const healthText = document.getElementById("health");
+const pauseText = document.getElementById("pauseText");
+const saveButton = document.getElementById("saveButton");
+const highScoreText = document.getElementById("highScore");
+
+let playerLane = 2;
+
+let obstacleLane = 2;
+let obstacleY = 0;
+
+let score = 0;
+let health = 3;
+let highScore = localStorage.getItem("highScore") || 0;
+highScoreText.textContent = highScore;
+
+const pauseButton = document.getElementById("pause");
+
+let gamePaused = false;
+
+let touchStartX = 0;
+
+function updatePlayerPosition() {
+
+    if (playerLane === 1) {
+        player.style.left = "60px";
+    }
+
+    if (playerLane === 2) {
+        player.style.left = "260px";
+    }
+
+    if (playerLane === 3) {
+        player.style.left = "460px";
+    }
+
+}
+
+function resetObstacle() {
+
+    obstacleLane = Math.floor(Math.random() * 3) + 1;
+    obstacleY = 0;
+
+}
+
+function updateObstaclePosition() {
+
+    if (obstacleLane === 1) {
+        obstacle.style.left = "60px";
+    }
+
+    if (obstacleLane === 2) {
+        obstacle.style.left = "260px";
+    }
+
+    if (obstacleLane === 3) {
+        obstacle.style.left = "460px";
+    }
+
+    obstacle.style.top = obstacleY + "px";
+
+}
+
+function resetGame() {
+
+    score = 0;
+    health = 3;
+
+    scoreText.textContent = score;
+    healthText.textContent = health;
+
+    playerLane = 2;
+
+    updatePlayerPosition();
+
+    resetObstacle();
+
+}
+
+function saveGame() {
+
+    localStorage.setItem("score", score);
+    localStorage.setItem("health", health);
+
+}
+
+function loadGame() {
+
+    let savedScore = localStorage.getItem("score");
+    let savedHealth = localStorage.getItem("health");
+
+    if (savedScore !== null) {
+        score = Number(savedScore);
+    }
+
+    if (savedHealth !== null) {
+        health = Number(savedHealth);
+    }
+
+    scoreText.textContent = score;
+    healthText.textContent = health;
+
+}
+
+document.addEventListener("touchstart", (event) => {
+
+    touchStartX = event.touches[0].clientX;
+
+});
+
+
+document.addEventListener("touchend", (event) => {
+
+    let touchEndX = event.changedTouches[0].clientX;
+
+    let distance = touchEndX - touchStartX;
+
+    if (distance > 50) {
+        playerLane++;
+    }
+
+    if (distance < -50) {
+        playerLane--;
+    }
+
+    if (playerLane < 1) {
+        playerLane = 1;
+    }
+
+    if (playerLane > 3) {
+        playerLane = 3;
+    }
+
+    updatePlayerPosition();
+
+});
+
+document.addEventListener("keydown", (event) => {
+
+    if (event.key === "ArrowLeft") {
+        playerLane--;
+    }
+
+    if (event.key === "ArrowRight") {
+        playerLane++;
+    }
+
+    if (playerLane < 1) {
+        playerLane = 1;
+    }
+
+    if (playerLane > 3) {
+        playerLane = 3;
+    }
+
+    updatePlayerPosition();
+
+});
+
+document.addEventListener("click", () => {
+
+    score += 50;
+
+    scoreText.textContent = score;
+
+});
+
+pauseButton.addEventListener("click", () => {
+
+    gamePaused = !gamePaused;
+
+    if (gamePaused) {
+
+        pauseText.textContent = "PAUSED";
+
+    } else {
+
+        pauseText.textContent = "";
+
+    }
+
+saveButton.addEventListener("click", () => {
+
+    saveGame();
+
+});
+});
+
+setInterval(() => {
+
+    if (gamePaused) {
+        return;
+    }
+
+    obstacleY += 8;
+
+    score++;
+
+    scoreText.textContent = score;
+    saveGame();
+ if (score > highScore) {
+
+     highScore = score;
+
+     localStorage.setItem("highScore", highScore);
+
+     highScoreText.textContent = highScore;
+
+ }
+    updateObstaclePosition();
+
+    if (obstacleY > 700) {
+
+        if (playerLane === obstacleLane) {
+
+            health--;
+
+            healthText.textContent = health;
+
+            if (health <= 0) {
+
+                alert("Game Over!");
+
+                resetGame();
+
+            }
+
+        }
+
+        resetObstacle();
+
+    }
+
+}, 30);
+loadGame();
+updatePlayerPosition();
+resetObstacle();
+
+</script>
+
+</body>
+
+</html>
