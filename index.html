@@ -130,6 +130,7 @@ let obstacleY = 0;
 
 let score = 0;
 let health = 3;
+let obstacleSpeed = 8;
 let highScore = localStorage.getItem("highScore") || 0;
 highScoreText.textContent = highScore;
 
@@ -184,6 +185,7 @@ function resetGame() {
 
     score = 0;
     health = 3;
+obstacleSpeed = 8;
 
     scoreText.textContent = score;
     healthText.textContent = health;
@@ -291,24 +293,27 @@ pauseButton.addEventListener("click", () => {
 
     }
 
+});
+
 saveButton.addEventListener("click", () => {
 
     saveGame();
 
 });
-});
-
 setInterval(() => {
 
     if (gamePaused) {
         return;
     }
 
-    obstacleY += 8;
+    obstacleY += obstacleSpeed;
 
     score++;
 
-    scoreText.textContent = score;
+scoreText.textContent = score;
+
+obstacleSpeed = 8 + Math.floor(score / 500);
+
     saveGame();
  if (score > highScore) {
 
