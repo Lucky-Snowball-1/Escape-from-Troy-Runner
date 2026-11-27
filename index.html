@@ -24,7 +24,7 @@ function updatePlayer(){player.style.left=(playerLane===1?60:playerLane===2?260:
 document.addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft')playerLane=Math.max(1,playerLane-1);if(e.key==='ArrowRight')playerLane=Math.min(3,playerLane+1);updatePlayer();});
 document.addEventListener('touchstart',e=>window.ts=e.touches[0].clientX);document.addEventListener('touchend',e=>{if(!running)return;let d=e.changedTouches[0].clientX-window.ts;if(d>50)playerLane=Math.min(3,playerLane+1);if(d<-50)playerLane=Math.max(1,playerLane-1);updatePlayer();});
 obstacle.onclick=function(){if(running){score+=100;totalScore+=100;obstacleY=0;obstacleLane=Math.floor(Math.random()*3)+1;updateUI();save();}}
-setInterval(()=>{if(!running)return;score++;totalScore++;if(selectedCharacter==='Odysseus'&&score>=50000&&!athenaUnlocked){athenaUnlocked=true;unlocked.push('Athena');alert('Secret Character Unlocked: Athena!');save();}
+setInterval(()=>{if(!running)return;score++;totalScore++;if(selectedCharacter==='Odysseus'&&score>=10000&&!athenaUnlocked){athenaUnlocked=true;unlocked.push('Athena');alert('Secret Character Unlocked: Athena!');save();}
 obstacleY+=8;obstacle.style.left=(obstacleLane===1?60:obstacleLane===2?260:460)+'px';obstacle.style.top=obstacleY+'px';if(obstacleY>700){if(playerLane===obstacleLane){health--;if(health<=0){running=false;save();alert('Game Over');showScreen('home');return;}}obstacleY=0;obstacleLane=Math.floor(Math.random()*3)+1;}updatePlayer();updateUI();save();},30);
 showScreen('home');
 </script></body></html>
