@@ -1,25 +1,30 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Escape From Troy Runner v4</title><style>
+<html><head><meta charset="utf-8"><title>Escape From Troy Runner v5</title><style>
 body{font-family:Arial;text-align:center}#home,#shop,#dressing,#game{display:none}button{padding:10px;margin:5px}#gameArea{width:600px;height:800px;border:2px solid #000;margin:auto;position:relative;overflow:hidden;background:lightblue}.lane{position:absolute;top:0;width:200px;height:800px;border-left:1px dashed gray}#lane1{left:0}#lane2{left:200px}#lane3{left:400px}#player,#obstacle{width:80px;height:80px;position:absolute}#player{bottom:20px}
 </style></head><body>
 <div id="home"><h1>Escape From Troy</h1><h2>Total Score: <span id="totalScore">0</span></h2><h2>Character: <span id="charName">Aeneas</span></h2><button onclick="startGame()">Play</button><button onclick="showScreen('shop')">Shop</button><button onclick="showScreen('dressing')">Dressing Room</button></div>
-<div id="shop"><h2>Shop</h2><button onclick="buyCharacter('Trojan Soldier',500)">Trojan Soldier (500)</button><button onclick="buyCharacter('Achilles',5000)">Achilles (5000)</button><button onclick="buyCharacter('Odysseus',10000)">Odysseus (10000)</button><br><button onclick="showScreen('home')">Home</button></div>
-<div id="dressing"><h2>Dressing Room</h2><button onclick="selectCharacter('Aeneas')">Aeneas</button><button onclick="selectCharacter('Trojan Soldier')">Trojan Soldier</button><button onclick="selectCharacter('Achilles')">Achilles</button><button onclick="selectCharacter('Odysseus')">Odysseus</button><br><button onclick="showScreen('home')">Home</button></div>
+<div id="shop"><h2>Shop</h2><button onclick="buyCharacter('Trojan Soldier',500)">Trojan Soldier (500)</button><button onclick="buyCharacter('Achilles',5000)">Achilles (5000)</button><button onclick="buyCharacter('Odysseus',10000)">Odysseus (10000)</button><p>Obtain score with Charcters to gain secret ones.</p><button onclick="showScreen('home')">Home</button></div>
+<div id="dressing"><h2>Dressing Room</h2><button onclick="selectCharacter('Aeneas')">Aeneas</button><button onclick="selectCharacter('Trojan Soldier')">Trojan Soldier</button><button onclick="selectCharacter('Achilles')">Achilles</button><button onclick="selectCharacter('Odysseus')">Odysseus</button><button id="athenaButton" onclick="selectCharacter('Athena')" style="display:none">Athena</button><br><button onclick="showScreen('home')">Home</button></div>
 <div id="game"><h2>Score: <span id="score">0</span> | Health: <span id="health">3</span></h2><div id="gameArea"><div id="lane1" class="lane"></div><div id="lane2" class="lane"></div><div id="lane3" class="lane"></div><img id="player" src="aeneas.png"><img id="obstacle" src="greek_soldier.png"></div></div>
 <script>
-let totalScore=Number(localStorage.getItem('totalScore'))||0;let selectedCharacter=localStorage.getItem('selectedCharacter')||'Aeneas';let unlocked=JSON.parse(localStorage.getItem('unlocked'))||['Aeneas'];let score=0,health=3,playerLane=2,obstacleLane=2,obstacleY=0,running=false;
+let totalScore=Number(localStorage.getItem('totalScore'))||0;
+let selectedCharacter=localStorage.getItem('selectedCharacter')||'Aeneas';
+let unlocked=JSON.parse(localStorage.getItem('unlocked'))||['Aeneas'];
+let athenaUnlocked=localStorage.getItem('athenaUnlocked')==='true';
+let score=0,health=3,playerLane=2,obstacleLane=2,obstacleY=0,running=false;
 function showScreen(id){['home','shop','dressing','game'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById(id).style.display='block';updateUI();}
-function updateUI(){totalScoreEl.textContent=totalScore;charName.textContent=selectedCharacter;if(scoreEl)scoreEl.textContent=score;if(healthEl)healthEl.textContent=health;}
+function updateUI(){totalScoreEl.textContent=totalScore;charName.textContent=selectedCharacter;if(scoreEl)scoreEl.textContent=score;if(healthEl)healthEl.textContent=health;document.getElementById('athenaButton').style.display=athenaUnlocked?'inline-block':'none';}
 function buyCharacter(n,c){if(unlocked.includes(n)){alert('Already owned');return;}if(totalScore>=c){totalScore-=c;unlocked.push(n);save();updateUI();}else alert('Not enough score');}
-function selectCharacter(n){if(!unlocked.includes(n)){alert('Locked');return;}selectedCharacter=n;save();updateUI();}
-function save(){localStorage.setItem('totalScore',totalScore);localStorage.setItem('selectedCharacter',selectedCharacter);localStorage.setItem('unlocked',JSON.stringify(unlocked));}
+function selectCharacter(n){if(!unlocked.includes(n)&&n!=='Athena'){alert('Locked');return;}if(n==='Athena'&&!athenaUnlocked){alert('Locked');return;}selectedCharacter=n;save();updateUI();}
+function save(){localStorage.setItem('totalScore',totalScore);localStorage.setItem('selectedCharacter',selectedCharacter);localStorage.setItem('unlocked',JSON.stringify(unlocked));localStorage.setItem('athenaUnlocked',athenaUnlocked);}
 const player=document.getElementById('player');const obstacle=document.getElementById('obstacle');const scoreEl=document.getElementById('score');const healthEl=document.getElementById('health');const totalScoreEl=document.getElementById('totalScore');
-function startGame(){score=0;health=3;playerLane=2;obstacleY=0;running=true;setCharacterSprite();showScreen('game');}
-function setCharacterSprite(){const map={'Aeneas':'aeneas.png','Trojan Soldier':'trojan_soldier.png','Achilles':'achilles.png','Odysseus':'odysseus.png'};player.src=map[selectedCharacter]||'aeneas.png';}
+function startGame(){score=0;health=selectedCharacter==='Athena'?5:3;playerLane=2;obstacleY=0;running=true;setCharacterSprite();showScreen('game');}
+function setCharacterSprite(){const map={'Aeneas':'aeneas.png','Trojan Soldier':'trojan_soldier.png','Achilles':'achilles.png','Odysseus':'odysseus.png','Athena':'athena.png'};player.src=map[selectedCharacter]||'aeneas.png';}
 function updatePlayer(){player.style.left=(playerLane===1?60:playerLane===2?260:460)+'px';}
 document.addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft')playerLane=Math.max(1,playerLane-1);if(e.key==='ArrowRight')playerLane=Math.min(3,playerLane+1);updatePlayer();});
 document.addEventListener('touchstart',e=>window.ts=e.touches[0].clientX);document.addEventListener('touchend',e=>{if(!running)return;let d=e.changedTouches[0].clientX-window.ts;if(d>50)playerLane=Math.min(3,playerLane+1);if(d<-50)playerLane=Math.max(1,playerLane-1);updatePlayer();});
 obstacle.onclick=function(){if(running){score+=100;totalScore+=100;obstacleY=0;obstacleLane=Math.floor(Math.random()*3)+1;updateUI();save();}}
-setInterval(()=>{if(!running)return;score++;totalScore++;obstacleY+=8;obstacle.style.left=(obstacleLane===1?60:obstacleLane===2?260:460)+'px';obstacle.style.top=obstacleY+'px';if(obstacleY>700){if(playerLane===obstacleLane){health--;if(health<=0){running=false;save();alert('Game Over');showScreen('home');return;}}obstacleY=0;obstacleLane=Math.floor(Math.random()*3)+1;}updatePlayer();updateUI();save();},30);
+setInterval(()=>{if(!running)return;score++;totalScore++;if(selectedCharacter==='Odysseus'&&score>=50000&&!athenaUnlocked){athenaUnlocked=true;unlocked.push('Athena');alert('Secret Character Unlocked: Athena!');save();}
+obstacleY+=8;obstacle.style.left=(obstacleLane===1?60:obstacleLane===2?260:460)+'px';obstacle.style.top=obstacleY+'px';if(obstacleY>700){if(playerLane===obstacleLane){health--;if(health<=0){running=false;save();alert('Game Over');showScreen('home');return;}}obstacleY=0;obstacleLane=Math.floor(Math.random()*3)+1;}updatePlayer();updateUI();save();},30);
 showScreen('home');
 </script></body></html>
