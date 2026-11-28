@@ -27,6 +27,7 @@ button,select{padding:10px;margin:5px}
   <button onclick='startGame()'>Play</button>
   <button onclick="showScreen('shop')">Shop</button>
   <button onclick="showScreen('dressing')">Dressing Room</button>
+  <!-- progress area appended by JS -->
 </div>
 
 <div id='shop'>
@@ -74,12 +75,12 @@ button,select{padding:10px;margin:5px}
 
 <script>
 /* Persistent game/player variables */
-let totalScore = +localStorage.totalScore || 0,
-    coins = +localStorage.coins || 0,
+let totalScore = Number(localStorage.totalScore) || 0,
+    coins = Number(localStorage.coins) || 0,
     selectedCharacter = localStorage.selectedCharacter || 'Aeneas',
-    unlocked = JSON.parse(localStorage.unlocked || '["Aeneas"]'),
-    athenaUnlocked = localStorage.athenaUnlocked === 'true',
-    skins = JSON.parse(localStorage.skins || '[]'),
+    unlocked = (() => { try { return JSON.parse(localStorage.unlocked || '["Aeneas"]'); } catch(e) { return ["Aeneas"]; } })(),
+    athenaUnlocked = (localStorage.athenaUnlocked === 'true'),
+    skins = (() => { try { return JSON.parse(localStorage.skins || '[]'); } catch(e) { return []; } })(),
     selectedSkin = localStorage.selectedSkin || '';
 
 let score = 0, health = 3, playerLane = 2, obstacleLane = 2, obstacleY = 0, coinLane = 2, coinY = 0, running = false, obstacleSpeed = 8, obstacleType = 'normal', playerState = 'run';
@@ -125,21 +126,27 @@ const characters = {
   }
 };
 
-/* GOLD skin price control: set to 0 to auto-grant gold on character purchase, or set >0 to make it purchasable */
+/* GOLD skin price control */
 const GOLD_PRICE = 1000;
 
 /* Load owned skins per character from localStorage */
-let ownedSkinsByCharacter = JSON.parse(localStorage.ownedSkinsByCharacter || '{}');
-if (!ownedSkinsByCharacter || typeof ownedSkinsByCharacter !== 'object') ownedSkinsByCharacter = {};
+let ownedSkinsByCharacter = (() => {
+  try {
+    const parsed = JSON.parse(localStorage.ownedSkinsByCharacter || '{}');
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+})();
 
 /* Ensure each character has at least its default skin owned */
 Object.keys(characters).forEach(chr => {
-  if (!ownedSkinsByCharacter[chr]) {
+  if (!Array.isArray(ownedSkinsByCharacter[chr])) {
     ownedSkinsByCharacter[chr] = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
   }
 });
 
-/* Add a Gold skin metadata to every character if not present */
+/* Add Gold skin metadata safely (normalized filename) */
 Object.keys(characters).forEach(chr => {
   const hasGold = characters[chr].baseSkins.some(s => s.id === 'gold');
   if (!hasGold) {
@@ -147,27 +154,35 @@ Object.keys(characters).forEach(chr => {
       id: 'gold',
       name: 'Gold',
       price: GOLD_PRICE,
-      src: `gold_${chr.toLowerCase().replace(/\s+/g,'_')}.png` // expected gold_<character>.png file
+      src: `gold_${chr.toLowerCase().replace(/\s+/g,'_').replace(/[^\w\-]/g,'')}.png`
     });
   }
 });
 
-/* Save function (extended to persist ownedSkinsByCharacter and selectedSkin) */
+/* Save function (persist ownedSkinsByCharacter and selectedSkin) */
 function save() {
-  localStorage.totalScore = totalScore;
-  localStorage.coins = coins;
-  localStorage.selectedCharacter = selectedCharacter;
-  localStorage.unlocked = JSON.stringify(unlocked);
-  localStorage.athenaUnlocked = athenaUnlocked;
-  localStorage.skins = JSON.stringify(skins);
-  localStorage.selectedSkin = selectedSkin;
-  localStorage.ownedSkinsByCharacter = JSON.stringify(ownedSkinsByCharacter);
+  try {
+    localStorage.totalScore = String(totalScore);
+    localStorage.coins = String(coins);
+    localStorage.selectedCharacter = selectedCharacter;
+    localStorage.unlocked = JSON.stringify(unlocked);
+    localStorage.athenaUnlocked = athenaUnlocked ? 'true' : 'false';
+    localStorage.skins = JSON.stringify(skins);
+    localStorage.selectedSkin = selectedSkin;
+    localStorage.ownedSkinsByCharacter = JSON.stringify(ownedSkinsByCharacter);
+  } catch (e) {
+    console.error('Failed to save to localStorage', e);
+  }
 }
 
 /* UI updates */
 function showScreen(id) {
-  ['home','shop','dressing','game','aeneasSkins'].forEach(x => document.getElementById(x).style.display = 'none');
-  document.getElementById(id).style.display = 'block';
+  ['home','shop','dressing','game','aeneasSkins'].forEach(x => {
+    const el = document.getElementById(x);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById(id);
+  if (target) target.style.display = 'block';
   if (id === 'aeneasSkins' || id === 'shop') renderShopSkins();
   updateUI();
 }
@@ -179,6 +194,23 @@ function updateUI() {
   document.getElementById('score').textContent = score;
   document.getElementById('health').textContent = health;
   document.getElementById('athenaButton').style.display = athenaUnlocked ? 'inline-block' : 'none';
+  updateUnlockProgressUI();
+}
+
+/* progress indicator for Odysseus -> Athena unlock */
+function updateUnlockProgressUI() {
+  const home = document.getElementById('home');
+  if (!home) return;
+  let prog = document.getElementById('odysseusProgress');
+  if (!prog) {
+    prog = document.createElement('div');
+    prog.id = 'odysseusProgress';
+    prog.style.marginTop = '8px';
+    home.appendChild(prog);
+  }
+  const current = totalScore;
+  const needed = 10000;
+  prog.textContent = unlocked.includes('Athena') ? 'Athena unlocked' : `Odysseus progress: ${Math.min(current, needed)} / ${needed}`;
 }
 
 /* Purchase character: grants unlock and default skins; optionally grant gold when GOLD_PRICE===0 */
@@ -255,7 +287,7 @@ function setCharacterSprite(){
     const def = characters[chr].baseSkins.find(s => s.id === 'default');
     if (def) map[`${chr}:default`] = def.src;
   });
-  player.src = map[`${selChar}:${skinId}`] || characters[selectedCharacter].baseSkins.find(s=>s.id==='default').src;
+  player.src = map[`${selChar}:${skinId}`] || (characters[selectedCharacter].baseSkins.find(s=>s.id==='default') || {}).src || 'aeneas.png';
 }
 
 /* Render skins for the currently selectedCharacter inside the skins panel */
@@ -389,9 +421,16 @@ document.addEventListener('keydown', e => {
 setInterval(() => {
   if (!running) return;
   score++; totalScore++;
-  if (selectedCharacter === 'Odysseus' && score >= 10000 && !athenaUnlocked) {
-    athenaUnlocked = true; unlocked.push('Athena'); alert('Athena Unlocked!');
+
+  // Athena unlock: persistent totalScore (cumulative across runs)
+  if (selectedCharacter === 'Odysseus' && totalScore >= 10000 && !athenaUnlocked) {
+    athenaUnlocked = true;
+    if (!unlocked.includes('Athena')) unlocked.push('Athena');
+    save();       // persist the change immediately
+    updateUI();   // show Athena button in Dressing Room
+    alert('Athena Unlocked!');
   }
+
   if (score >= 500) obstacleSpeed = 8 + Math.floor((score - 500) / 100);
   obstacleY += obstacleSpeed; coinY += obstacleSpeed;
   obstacle.style.left = laneX(obstacleLane) + 'px'; obstacle.style.top = obstacleY + 'px';
