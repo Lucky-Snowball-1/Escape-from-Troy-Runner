@@ -283,7 +283,6 @@ function renderShopSkins() {
 /* --- Game logic (mostly unchanged) --- */
 function startGame() {
   score = 0;
-  // If we're in a networked party and lobby is active, server sets party mode; local default still 1 life only when run started by server.
   health = selectedCharacter === 'Athena' ? 5 : 3;
   obstacleSpeed = 8;
   running = true;
@@ -358,32 +357,25 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Networking: Socket.IO event handlers ---------- */
 socket.on('connect', () => { console.log('connected to server', socket.id); });
+socket.on('connect_error', (err) => { console.error('connect_error', err); alert('Socket connect error: check server and SERVER_URL in index.html'); });
 socket.on('lobby_update', payload => {
   myLobbyCode = payload.code;
   amHost = payload.hostId === socket.id;
   remoteMembers = payload.members || [];
-  // If server indicates the run is active, set local health to 1 if we are a member
   if (payload.active) {
-    // if local player is in members set health=1 to reflect party run
     const me = remoteMembers.find(m => m.id === socket.id);
     if (me) health = 1;
   }
   renderPartyUI(); updateUI();
 });
-socket.on('run_started', payload => {
-  // Server started the run; it also emits lobby_update. We can show feedback.
-  alert('Party run started by host.');
-});
+socket.on('run_started', payload => { alert('Party run started by host.'); });
 socket.on('player_update', info => {
-  // info: { id, name, alive }
-  // update remoteMembers
   const idx = remoteMembers.findIndex(m => m.id === info.id);
   if (idx >= 0) { remoteMembers[idx].alive = info.alive; renderPartyUI(); }
 });
 socket.on('round_ended', info => {
   alert('Round ended: ' + (info.reason || 'unknown'));
   running = false;
-  // restore default health after party run ends
   health = selectedCharacter === 'Athena' ? 5 : 3;
   updateUI(); showScreen('home');
 });
@@ -408,12 +400,36 @@ function renderPartyUI() {
   info.style.display = 'block';
 }
 
+/* Debug-enhanced create party handler with timeout and logging */
 document.getElementById('createPartyBtn').addEventListener('click', () => {
   const name = (document.getElementById('playerNameInput').value || '').trim() || prompt('Host name (visible in lobby):', 'Host') || 'Host';
   myName = name;
+  console.log('[client] requesting create_lobby name=', name);
+
+  let completed = false;
+  const timeoutMs = 5000;
+  const t = setTimeout(() => {
+    if (!completed) {
+      completed = true;
+      console.error('[client] create_lobby timed out (no response from server). Check server and SERVER_URL.');
+      alert('Create lobby timed out. Check server console and that SERVER_URL is correct.');
+    }
+  }, timeoutMs);
+
   socket.emit('create_lobby', { name }, (res) => {
-    if (res && res.ok) { myLobbyCode = res.code; amHost = true; alert('Created lobby code: ' + res.code); }
-    else alert('Failed to create lobby');
+    if (completed) return;
+    completed = true;
+    clearTimeout(t);
+    console.log('[client] create_lobby callback:', res);
+    if (res && res.ok) {
+      myLobbyCode = res.code;
+      amHost = true;
+      alert('Created lobby code: ' + res.code);
+      renderPartyUI();
+    } else {
+      console.error('[client] create_lobby error response:', res);
+      alert('Create lobby failed: ' + (res && res.error ? res.error : 'unknown error'));
+    }
   });
 });
 
@@ -446,7 +462,6 @@ document.getElementById('startPartyRunBtn').addEventListener('click', () => {
 /* ---------- Death reporting to server ---------- */
 function reportDeathToServer() {
   if (!myLobbyCode) {
-    // not in party: local behavior
     health--;
     if (health <= 0) { running = false; save(); alert('Game Over'); showScreen('home'); return; }
     return;
@@ -455,7 +470,6 @@ function reportDeathToServer() {
     if (res && res.ok) {
       health = 0;
       updateUI(); save();
-      // server will emit round_ended if all players are dead after 3s window
     } else {
       alert('Error reporting death: ' + (res && res.error));
     }
@@ -491,7 +505,6 @@ setInterval(() => {
     if (obstacleLane === playerLane) {
       let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
       if (hit) {
-        // Report death to server (or do local decrement if not in a lobby)
         reportDeathToServer();
         if (!running) return;
       }
