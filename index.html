@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Escape From Troy Runner v7 - Coins +10 & +1 per 10 score</title>
+<title>Escape From Troy Runner v7 - Gold Aeneas Skin</title>
 <style>
 body{font-family:Arial;text-align:center}
 #home,#shop,#dressing,#game,#aeneasSkins{display:none}
@@ -39,8 +39,21 @@ button,select{padding:10px;margin:5px}
 
 <div id='aeneasSkins'>
   <h2>Aeneas Skins</h2>
-  <button onclick="buySkin('Meow Meow Cat',200)">Meow Meow Cat (200 coins)</button>
-  <button onclick="selectSkin('Meow Meow Cat')">Use Meow Meow Cat</button><br>
+
+  <!-- Existing Meow Meow Cat -->
+  <div id="skin-meow" style="margin-bottom:10px">
+    <strong>Meow Meow Cat</strong><br>
+    <button onclick="buySkin('Meow Meow Cat',200)" id="buy-Meow">Buy (200)</button>
+    <button onclick="selectSkin('Meow Meow Cat')" id="equip-Meow">Equip</button>
+  </div>
+
+  <!-- NEW: Gold Aeneas skin -->
+  <div id="skin-gold" style="margin-bottom:10px">
+    <strong>Gold Aeneas</strong><br>
+    <button onclick="buySkin('Gold Aeneas',500)" id="buy-Gold">Buy (500)</button>
+    <button onclick="selectSkin('Gold Aeneas')" id="equip-Gold">Equip</button>
+  </div>
+
   <button onclick="showScreen('shop')">Back</button>
 </div>
 
@@ -96,6 +109,7 @@ function showScreen(id) {
   ['home','shop','dressing','game','aeneasSkins'].forEach(x => document.getElementById(x).style.display = 'none');
   document.getElementById(id).style.display = 'block';
   updateUI();
+  if (id === 'aeneasSkins') refreshSkinsUI();
 }
 
 function updateUI() {
@@ -107,14 +121,49 @@ function updateUI() {
   document.getElementById('athenaButton').style.display = athenaUnlocked ? 'inline-block' : 'none';
 }
 
+/* Skin management functions */
+function buySkin(name, cost) {
+  if (skins.includes(name)) return; // already owned
+  if (coins < cost) { alert('Not enough coins'); return; }
+  coins -= cost;
+  skins.push(name);
+  save();
+  updateUI();
+  refreshSkinsUI();
+}
+
+function selectSkin(name) {
+  if (!skins.includes(name)) { alert('You do not own this skin'); return; }
+  selectedSkin = name;
+  save();
+  setCharacterSprite();
+  updateUI();
+  refreshSkinsUI();
+}
+
+/* Call this to update buy/equip button states in the skins screen */
+function refreshSkinsUI() {
+  // Meow Meow Cat
+  const ownedMeow = skins.includes('Meow Meow Cat');
+  document.getElementById('buy-Meow').style.display = ownedMeow ? 'none' : 'inline-block';
+  document.getElementById('equip-Meow').style.display = ownedMeow ? 'inline-block' : 'none';
+  document.getElementById('equip-Meow').disabled = (selectedSkin === 'Meow Meow Cat');
+
+  // Gold Aeneas
+  const ownedGold = skins.includes('Gold Aeneas');
+  document.getElementById('buy-Gold').style.display = ownedGold ? 'none' : 'inline-block';
+  document.getElementById('equip-Gold').style.display = ownedGold ? 'inline-block' : 'none';
+  document.getElementById('equip-Gold').disabled = (selectedSkin === 'Gold Aeneas');
+}
+
+/* Other existing functions (kept as-is) */
 function buyCharacter(n,c) { if (!unlocked.includes(n) && coins >= c) { coins -= c; unlocked.push(n); save(); updateUI(); } }
-function buySkin(n,c) { if (!skins.includes(n) && coins >= c) { coins -= c; skins.push(n); save(); } }
-function selectSkin(n) { if (skins.includes(n)) { selectedSkin = n; save(); } }
-function selectCharacter(n) { if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked)) { selectedCharacter = n; save(); } }
+function selectCharacter(n) { if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked)) { selectedCharacter = n; save(); setCharacterSprite(); updateUI(); } }
 
 function setCharacterSprite(){
+  // Map characters + selected skin -> actual image file
   const m = {
-    'Aeneas': selectedSkin === 'Meow Meow Cat' ? 'cat_aeneas.png' : 'aeneas.png',
+    'Aeneas': selectedSkin === 'Meow Meow Cat' ? 'cat_aeneas.png' : selectedSkin === 'Gold Aeneas' ? 'gold_aeneas.png' : 'aeneas.png',
     'Trojan Soldier': 'trojan_soldier.png',
     'Achilles': 'achilles.png',
     'Odysseus': 'odysseus.png',
@@ -149,23 +198,11 @@ function resetCoin() {
 
 function laneX(l) { return l === 1 ? 60 : l === 2 ? 260 : 460; }
 
-/* Shared actions (same as your keyboard logic) */
-function moveLeft() {
-  playerLane = Math.max(1, playerLane - 1);
-}
-function moveRight() {
-  playerLane = Math.min(3, playerLane + 1);
-}
-function jump() {
-  playerState = 'jump';
-  action.textContent = 'Jump';
-  setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700);
-}
-function duck() {
-  playerState = 'duck';
-  action.textContent = 'Duck';
-  setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700);
-}
+/* Shared actions */
+function moveLeft() { playerLane = Math.max(1, playerLane - 1); player.style.left = laneX(playerLane) + 'px'; }
+function moveRight() { playerLane = Math.min(3, playerLane + 1); player.style.left = laneX(playerLane) + 'px'; }
+function jump() { playerState = 'jump'; action.textContent = 'Jump'; setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700); }
+function duck() { playerState = 'duck'; action.textContent = 'Duck'; setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700); }
 
 /* Keyboard handler */
 document.addEventListener('keydown', e => {
@@ -173,99 +210,56 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') moveRight();
   if (e.key === 'ArrowUp') jump();
   if (e.key === 'ArrowDown') duck();
-  player.style.left = laneX(playerLane) + 'px';
 });
 
-/* Swipe detection on #gameArea: touchstart + touchend with thresholds.
-   Also supports mouse drag for desktop testing. */
+/* Swipe detection (unchanged) */
 (function enableSwipe(el) {
   let startX = 0, startY = 0, startTime = 0;
-  const MIN_DISTANCE = 40;    // px - minimum distance to count as swipe
-  const MAX_OFF_AXIS = 80;    // px - allow some perpendicular movement
-  const MAX_TIME = 700;       // ms - max time for swipe
-
-  function onStart(x, y) {
-    startX = x; startY = y; startTime = Date.now();
-  }
+  const MIN_DISTANCE = 40, MAX_OFF_AXIS = 80, MAX_TIME = 700;
+  function onStart(x, y) { startX = x; startY = y; startTime = Date.now(); }
   function onEnd(x, y) {
-    const dx = x - startX;
-    const dy = y - startY;
-    const dt = Date.now() - startTime;
-
-    if (dt > MAX_TIME) return;                      // too slow
-    if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dy) < MIN_DISTANCE) return; // too short
-
-    if (Math.abs(dx) > Math.abs(dy)) { // roughly horizontal
-      if (Math.abs(dy) > MAX_OFF_AXIS) return;     // too diagonal
+    const dx = x - startX, dy = y - startY, dt = Date.now() - startTime;
+    if (dt > MAX_TIME) return;
+    if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dy) < MIN_DISTANCE) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dy) > MAX_OFF_AXIS) return;
       if (dx > 0) moveRight(); else moveLeft();
-    } else { // roughly vertical
+    } else {
       if (Math.abs(dx) > MAX_OFF_AXIS) return;
       if (dy > 0) duck(); else jump();
     }
-    player.style.left = laneX(playerLane) + 'px';
   }
-
-  // Touch events
-  el.addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    onStart(t.clientX, t.clientY);
-  }, { passive: true });
-
-  el.addEventListener('touchend', e => {
-    const t = e.changedTouches[0];
-    onEnd(t.clientX, t.clientY);
-  });
-
-  // Mouse support for desktop testing
+  el.addEventListener('touchstart', e => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener('touchend', e => onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
   let mouseDown = false;
   el.addEventListener('mousedown', e => { mouseDown = true; onStart(e.clientX, e.clientY); });
   window.addEventListener('mouseup', e => { if (!mouseDown) return; mouseDown = false; onEnd(e.clientX, e.clientY); });
-
 })(document.getElementById('gameArea'));
 
-/* Game loop */
+/* Game loop simplified (kept coin +10 and +1 per 10 score logic) */
 setInterval(() => {
   if (!running) return;
-
-  // increase score and totalScore
   score++; totalScore++;
-
-  // Award +1 coin every 10 score (runs once per milestone because score increments by 1)
-  if (score % 10 === 0) {
-    coins += 1;
-  }
-
-  // Unlock Athena if condition met
-  if (selectedCharacter === 'Odysseus' && score >= 10000 && !athenaUnlocked) {
-    athenaUnlocked = true; unlocked.push('Athena'); alert('Athena Unlocked!');
-  }
-
-  // Speed scaling
+  if (score % 10 === 0) coins += 1;
+  if (selectedCharacter === 'Odysseus' && score >= 10000 && !athenaUnlocked) { athenaUnlocked = true; unlocked.push('Athena'); alert('Athena Unlocked!'); }
   if (score >= 500) obstacleSpeed = 8 + Math.floor((score - 500) / 100);
 
   obstacleY += obstacleSpeed; coinY += obstacleSpeed;
   obstacle.style.left = laneX(obstacleLane) + 'px'; obstacle.style.top = obstacleY + 'px';
   coinObj.style.left = (laneX(coinLane) + 15) + 'px'; coinObj.style.top = coinY + 'px';
 
-  // COIN COLLECTION: when coin passes near the player (Y threshold) and same lane -> +10 coins
-  // Use a threshold so collection happens when coin reaches player's vertical zone.
-  const PLAYER_Y_THRESHOLD = 700; // when coinY > this and <= 800 we'll consider collection
+  const PLAYER_Y_THRESHOLD = 700;
   if (coinY > PLAYER_Y_THRESHOLD) {
     if (coinLane === playerLane) {
-      // collect coin: +10 coins
       coins += 10;
-      // reset coin immediately
       resetCoin();
     } else if (coinY > 800) {
-      // missed coin, reset
       resetCoin();
     }
   }
 
-  // OBSTACLE HANDLING: only apply obstacle damage if obstacle passes and is in same lane
   if (obstacleY > 700) {
     if (obstacleLane === playerLane) {
-      // Determine hit based on obstacle type and playerState
       let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
       if (hit) {
         health--;
@@ -275,11 +269,12 @@ setInterval(() => {
     resetObstacle();
   }
 
-  player.style.left = laneX(playerLane) + 'px';
   updateUI(); save();
 }, 30);
 
-/* Show home at start */
+/* Initialize UI and ensure skin buttons reflect current state */
+refreshSkinsUI();
+setCharacterSprite();
 showScreen('home');
 </script>
 </body>
