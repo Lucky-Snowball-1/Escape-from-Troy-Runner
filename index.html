@@ -27,21 +27,17 @@ button,select{padding:10px;margin:5px}
   <button onclick='startGame()'>Play</button>
   <button onclick="showScreen('shop')">Shop</button>
   <button onclick="showScreen('dressing')">Dressing Room</button>
-  <!-- progress area appended by JS -->
 </div>
 
 <div id='shop'>
   <h2>Shop</h2>
   <div>
-    <!-- Character purchase buttons -->
     <button onclick="buyCharacter('Trojan Soldier',50)">Buy Trojan Soldier (50 coins)</button>
     <button onclick="buyCharacter('Achilles',500)">Buy Achilles (500 coins)</button>
     <button onclick="buyCharacter('Odysseus',1000)">Buy Odysseus (1000 coins)</button>
-    <!-- Athena shop button (can be claimed once athenaUnlocked or purchased if desired) -->
     <button onclick="buyCharacter('Athena',0)">Buy / Claim Athena</button>
   </div>
   <div style="margin-top:10px;">
-    <!-- Show skins for the currently selected character -->
     <button onclick="showScreen('aeneasSkins')">Open Skins</button>
   </div>
   <button onclick="showScreen('home')">Home</button>
@@ -145,6 +141,10 @@ let ownedSkinsByCharacter = (() => {
 Object.keys(characters).forEach(chr => {
   if (!Array.isArray(ownedSkinsByCharacter[chr])) {
     ownedSkinsByCharacter[chr] = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
+  } else {
+    // Also ensure default is present if somehow missing
+    const defaults = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
+    defaults.forEach(d => { if (!ownedSkinsByCharacter[chr].includes(d)) ownedSkinsByCharacter[chr].push(d); });
   }
 });
 
@@ -195,7 +195,7 @@ function updateUI() {
   document.getElementById('charName').textContent = selectedCharacter;
   document.getElementById('score').textContent = score;
   document.getElementById('health').textContent = health;
-  document.getElementById('athenaButton').style.display = athenaUnlocked ? 'inline-block' : 'none';
+  document.getElementById('athenaButton').style.display = athenaUnlocked || unlocked.includes('Athena') ? 'inline-block' : 'none';
   updateUnlockProgressUI();
 }
 
@@ -212,15 +212,14 @@ function updateUnlockProgressUI() {
   }
   const current = totalScore;
   const needed = 10000;
-  prog.textContent = unlocked.includes('Athena') ? 'Athena unlocked' : `Odysseus progress: ${Math.min(current, needed)} / ${needed}`;
+  prog.textContent = (athenaUnlocked || unlocked.includes('Athena')) ? 'Athena unlocked' : `Odysseus progress: ${Math.min(current, needed)} / ${needed}`;
 }
 
 /* Purchase character: grants unlock and default skins; optionally grant gold when GOLD_PRICE===0 */
 function buyCharacter(name, cost) {
-  // If Athena has been unlocked by progress, allow claiming/purchase for free
+  // If Athena has been unlocked by progress, allow claiming for free
   if (name === 'Athena' && athenaUnlocked) cost = 0;
 
-  // Ensure unlocked is an array
   if (!Array.isArray(unlocked)) unlocked = ["Aeneas"];
 
   if (!unlocked.includes(name) && coins >= cost) {
@@ -230,6 +229,10 @@ function buyCharacter(name, cost) {
     // Grant free/default skins and optionally gold if GOLD_PRICE === 0
     const skinsToGrant = characters[name].baseSkins.filter(s => s.price === 0 || (s.id === 'gold' && GOLD_PRICE === 0)).map(s => s.id);
     ownedSkinsByCharacter[name] = Array.from(new Set([...(ownedSkinsByCharacter[name] || []), ...skinsToGrant]));
+
+    // Ensure default always present
+    const defId = characters[name].baseSkins.find(s=>s.id==='default')?.id;
+    if (defId && !ownedSkinsByCharacter[name].includes(defId)) ownedSkinsByCharacter[name].push(defId);
 
     save();
     updateUI();
@@ -263,6 +266,16 @@ function buySkinForCharacter(characterName, skinId, price) {
 
 /* Select skin for a character: stored as "Character:skinId" */
 function selectSkinForCharacter(characterName, skinId) {
+  // If character is Athena and athenaUnlocked, auto-grant default skin if missing
+  if (characterName === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
+    if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
+    const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
+    if (def && !ownedSkinsByCharacter['Athena'].includes(def)) {
+      ownedSkinsByCharacter['Athena'].push(def);
+      save();
+    }
+  }
+
   if ((ownedSkinsByCharacter[characterName] || []).includes(skinId)) {
     selectedSkin = `${characterName}:${skinId}`;
     save();
@@ -276,8 +289,17 @@ function selectSkinForCharacter(characterName, skinId) {
 
 /* When selecting a character (dressing), update selectedCharacter and re-render skins */
 function selectCharacter(n) {
-  if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked)) {
+  if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked) || unlocked.includes('Athena')) {
     selectedCharacter = n;
+    // Ensure Athena default skin is owned when selecting (if unlocked)
+    if (n === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
+      if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
+      const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
+      if (def && !ownedSkinsByCharacter['Athena'].includes(def)) {
+        ownedSkinsByCharacter['Athena'].push(def);
+        save();
+      }
+    }
     save();
     setCharacterSprite();
     renderShopSkins();
@@ -354,13 +376,9 @@ function resetCoin() {
 
 function laneX(l) { return l === 1 ? 60 : l === 2 ? 260 : 460; }
 
-/* Shared actions (same as your keyboard logic) */
-function moveLeft() {
-  playerLane = Math.max(1, playerLane - 1);
-}
-function moveRight() {
-  playerLane = Math.min(3, playerLane + 1);
-}
+/* Shared actions */
+function moveLeft() { playerLane = Math.max(1, playerLane - 1); }
+function moveRight() { playerLane = Math.min(3, playerLane + 1); }
 function jump() {
   playerState = 'jump';
   action.textContent = 'Jump';
@@ -381,51 +399,29 @@ document.addEventListener('keydown', e => {
   player.style.left = laneX(playerLane) + 'px';
 });
 
-/* Swipe detection on #gameArea: touchstart + touchend with thresholds.
-   Also supports mouse drag for desktop testing. */
+/* Swipe detection */
 (function enableSwipe(el) {
   let startX = 0, startY = 0, startTime = 0;
-  const MIN_DISTANCE = 40;    // px - minimum distance to count as swipe
-  const MAX_OFF_AXIS = 80;    // px - allow some perpendicular movement
-  const MAX_TIME = 700;       // ms - max time for swipe
-
-  function onStart(x, y) {
-    startX = x; startY = y; startTime = Date.now();
-  }
+  const MIN_DISTANCE = 40, MAX_OFF_AXIS = 80, MAX_TIME = 700;
+  function onStart(x, y) { startX = x; startY = y; startTime = Date.now(); }
   function onEnd(x, y) {
-    const dx = x - startX;
-    const dy = y - startY;
-    const dt = Date.now() - startTime;
-
-    if (dt > MAX_TIME) return;                      // too slow
-    if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dy) < MIN_DISTANCE) return; // too short
-
-    if (Math.abs(dx) > Math.abs(dy)) { // roughly horizontal
-      if (Math.abs(dy) > MAX_OFF_AXIS) return;     // too diagonal
+    const dx = x - startX, dy = y - startY, dt = Date.now() - startTime;
+    if (dt > MAX_TIME) return;
+    if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dy) < MIN_DISTANCE) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dy) > MAX_OFF_AXIS) return;
       if (dx > 0) moveRight(); else moveLeft();
-    } else { // roughly vertical
+    } else {
       if (Math.abs(dx) > MAX_OFF_AXIS) return;
       if (dy > 0) duck(); else jump();
     }
     player.style.left = laneX(playerLane) + 'px';
   }
-
-  // Touch events
-  el.addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    onStart(t.clientX, t.clientY);
-  }, { passive: true });
-
-  el.addEventListener('touchend', e => {
-    const t = e.changedTouches[0];
-    onEnd(t.clientX, t.clientY);
-  });
-
-  // Mouse support for desktop testing
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; onStart(t.clientX, t.clientY); }, { passive: true });
+  el.addEventListener('touchend', e => { const t = e.changedTouches[0]; onEnd(t.clientX, t.clientY); });
   let mouseDown = false;
   el.addEventListener('mousedown', e => { mouseDown = true; onStart(e.clientX, e.clientY); });
   window.addEventListener('mouseup', e => { if (!mouseDown) return; mouseDown = false; onEnd(e.clientX, e.clientY); });
-
 })(document.getElementById('gameArea'));
 
 /* Game loop */
@@ -437,8 +433,14 @@ setInterval(() => {
   if (selectedCharacter === 'Odysseus' && totalScore >= 10000 && !athenaUnlocked) {
     athenaUnlocked = true;
     if (!unlocked.includes('Athena')) unlocked.push('Athena');
-    save();       // persist the change immediately
-    updateUI();   // show Athena button in Dressing Room
+
+    // Ensure Athena default skin is granted immediately
+    if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
+    const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
+    if (def && !ownedSkinsByCharacter['Athena'].includes(def)) ownedSkinsByCharacter['Athena'].push(def);
+
+    save();
+    updateUI();
     alert('Athena Unlocked!');
   }
 
@@ -449,12 +451,8 @@ setInterval(() => {
 
   const PLAYER_Y_THRESHOLD = 700;
   if (coinY > PLAYER_Y_THRESHOLD) {
-    if (coinLane === playerLane) {
-      coins += 10;
-      resetCoin();
-    } else if (coinY > 800) {
-      resetCoin();
-    }
+    if (coinLane === playerLane) { coins += 10; resetCoin(); }
+    else if (coinY > 800) resetCoin();
   }
 
   if (obstacleY > 700) {
