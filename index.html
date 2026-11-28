@@ -37,6 +37,8 @@ button,select{padding:10px;margin:5px}
     <button onclick="buyCharacter('Trojan Soldier',50)">Buy Trojan Soldier (50 coins)</button>
     <button onclick="buyCharacter('Achilles',500)">Buy Achilles (500 coins)</button>
     <button onclick="buyCharacter('Odysseus',1000)">Buy Odysseus (1000 coins)</button>
+    <!-- Athena shop button (can be claimed once athenaUnlocked or purchased if desired) -->
+    <button onclick="buyCharacter('Athena',0)">Buy / Claim Athena</button>
   </div>
   <div style="margin-top:10px;">
     <!-- Show skins for the currently selected character -->
@@ -215,6 +217,12 @@ function updateUnlockProgressUI() {
 
 /* Purchase character: grants unlock and default skins; optionally grant gold when GOLD_PRICE===0 */
 function buyCharacter(name, cost) {
+  // If Athena has been unlocked by progress, allow claiming/purchase for free
+  if (name === 'Athena' && athenaUnlocked) cost = 0;
+
+  // Ensure unlocked is an array
+  if (!Array.isArray(unlocked)) unlocked = ["Aeneas"];
+
   if (!unlocked.includes(name) && coins >= cost) {
     coins -= cost;
     unlocked.push(name);
@@ -228,8 +236,11 @@ function buyCharacter(name, cost) {
     renderShopSkins();
     alert(name + ' purchased!');
   } else {
-    if (unlocked.includes(name)) alert(name + ' is already unlocked.');
-    else alert('Not enough coins.');
+    if (unlocked.includes(name)) {
+      alert(name + ' is already unlocked.');
+    } else {
+      alert('Not enough coins.');
+    }
   }
 }
 
