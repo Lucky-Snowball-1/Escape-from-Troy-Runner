@@ -1,10 +1,8 @@
-html
-
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>Escape From Troy Runner v7</title>
+<title>Escape From Troy Runner v7 - Coins +10 & +1 per 10 score</title>
 <style>
 body{font-family:Arial;text-align:center}
 #home,#shop,#dressing,#game,#aeneasSkins{display:none}
@@ -228,20 +226,46 @@ document.addEventListener('keydown', e => {
 /* Game loop */
 setInterval(() => {
   if (!running) return;
+
+  // increase score and totalScore
   score++; totalScore++;
+
+  // Award +1 coin every 10 score (runs once per milestone because score increments by 1)
+  if (score % 10 === 0) {
+    coins += 1;
+  }
+
+  // Unlock Athena if condition met
   if (selectedCharacter === 'Odysseus' && score >= 10000 && !athenaUnlocked) {
     athenaUnlocked = true; unlocked.push('Athena'); alert('Athena Unlocked!');
   }
+
+  // Speed scaling
   if (score >= 500) obstacleSpeed = 8 + Math.floor((score - 500) / 100);
+
   obstacleY += obstacleSpeed; coinY += obstacleSpeed;
   obstacle.style.left = laneX(obstacleLane) + 'px'; obstacle.style.top = obstacleY + 'px';
   coinObj.style.left = (laneX(coinLane) + 15) + 'px'; coinObj.style.top = coinY + 'px';
 
-  if (coinY > 700 && coinLane === playerLane) { coins++; resetCoin(); }
-  else if (coinY > 800) resetCoin();
+  // COIN COLLECTION: when coin passes near the player (Y threshold) and same lane -> +10 coins
+  // Use a threshold so collection happens when coin reaches player's vertical zone.
+  const PLAYER_Y_THRESHOLD = 700; // when coinY > this and <= 800 we'll consider collection
+  if (coinY > PLAYER_Y_THRESHOLD) {
+    if (coinLane === playerLane) {
+      // collect coin: +10 coins
+      coins += 10;
+      // reset coin immediately
+      resetCoin();
+    } else if (coinY > 800) {
+      // missed coin, reset
+      resetCoin();
+    }
+  }
 
+  // OBSTACLE HANDLING: only apply obstacle damage if obstacle passes and is in same lane
   if (obstacleY > 700) {
     if (obstacleLane === playerLane) {
+      // Determine hit based on obstacle type and playerState
       let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
       if (hit) {
         health--;
@@ -250,6 +274,7 @@ setInterval(() => {
     }
     resetObstacle();
   }
+
   player.style.left = laneX(playerLane) + 'px';
   updateUI(); save();
 }, 30);
