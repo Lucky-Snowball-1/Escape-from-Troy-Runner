@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Escape From Troy Runner v7 - Coins +10 (with Party Mode)</title>
+<title>Escape From Troy Runner v7 - Coins +10</title>
 <style>
 body{font-family:Arial;text-align:center}
 #home,#shop,#dressing,#game,#aeneasSkins{display:none}
@@ -15,9 +15,6 @@ button,select{padding:10px;margin:5px}
 #coinObj{width:50px;height:50px}
 #gameArea { touch-action: pan-y; -ms-touch-action: pan-y; user-select: none; }
 #skinsList img { display:block; margin:0 auto 6px; }
-#partyControls { margin-top:10px; }
-#partyInfo { background:#f9f9f9; padding:8px; border:1px solid #ddd; display:inline-block; text-align:left; }
-#partyMembersList li { margin:4px 0; }
 </style>
 </head>
 <body>
@@ -30,23 +27,6 @@ button,select{padding:10px;margin:5px}
   <button onclick='startGame()'>Play</button>
   <button onclick="showScreen('shop')">Shop</button>
   <button onclick="showScreen('dressing')">Dressing Room</button>
-
-  <hr>
-  <h3>Party Mode (local)</h3>
-  <div id="partyControls">
-    <button id="createPartyBtn">Create Party</button>
-    <input id="joinCodeInput" placeholder="Enter 6-digit code" style="width:120px">
-    <input id="joinNameInput" placeholder="Your name" style="width:120px">
-    <button id="joinPartyBtn">Join Party</button>
-    <div id="partyInfo" style="margin-top:8px; display:none;">
-      <div>Party Code: <span id="partyCodeDisplay"></span></div>
-      <div>Host: <span id="partyHost"></span></div>
-      <div>Members:</div>
-      <ul id="partyMembersList" style="list-style:none;padding-left:0"></ul>
-      <button id="startPartyRunBtn">Start Party Run</button>
-      <button id="leavePartyBtn">Leave Party</button>
-    </div>
-  </div>
 </div>
 
 <div id='shop'>
@@ -162,6 +142,7 @@ Object.keys(characters).forEach(chr => {
   if (!Array.isArray(ownedSkinsByCharacter[chr])) {
     ownedSkinsByCharacter[chr] = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
   } else {
+    // Also ensure default is present if somehow missing
     const defaults = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
     defaults.forEach(d => { if (!ownedSkinsByCharacter[chr].includes(d)) ownedSkinsByCharacter[chr].push(d); });
   }
@@ -236,6 +217,7 @@ function updateUnlockProgressUI() {
 
 /* Purchase character: grants unlock and default skins; optionally grant gold when GOLD_PRICE===0 */
 function buyCharacter(name, cost) {
+  // If Athena has been unlocked by progress, allow claiming for free
   if (name === 'Athena' && athenaUnlocked) cost = 0;
 
   if (!Array.isArray(unlocked)) unlocked = ["Aeneas"];
@@ -244,9 +226,11 @@ function buyCharacter(name, cost) {
     coins -= cost;
     unlocked.push(name);
 
+    // Grant free/default skins and optionally gold if GOLD_PRICE === 0
     const skinsToGrant = characters[name].baseSkins.filter(s => s.price === 0 || (s.id === 'gold' && GOLD_PRICE === 0)).map(s => s.id);
     ownedSkinsByCharacter[name] = Array.from(new Set([...(ownedSkinsByCharacter[name] || []), ...skinsToGrant]));
 
+    // Ensure default always present
     const defId = characters[name].baseSkins.find(s=>s.id==='default')?.id;
     if (defId && !ownedSkinsByCharacter[name].includes(defId)) ownedSkinsByCharacter[name].push(defId);
 
@@ -282,6 +266,7 @@ function buySkinForCharacter(characterName, skinId, price) {
 
 /* Select skin for a character: stored as "Character:skinId" */
 function selectSkinForCharacter(characterName, skinId) {
+  // If character is Athena and athenaUnlocked, auto-grant default skin if missing
   if (characterName === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
     if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
     const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
@@ -306,6 +291,7 @@ function selectSkinForCharacter(characterName, skinId) {
 function selectCharacter(n) {
   if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked) || unlocked.includes('Athena')) {
     selectedCharacter = n;
+    // Ensure Athena default skin is owned when selecting (if unlocked)
     if (n === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
       if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
       const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
@@ -438,151 +424,17 @@ document.addEventListener('keydown', e => {
   window.addEventListener('mouseup', e => { if (!mouseDown) return; mouseDown = false; onEnd(e.clientX, e.clientY); });
 })(document.getElementById('gameArea'));
 
-/* --- Party Mode (local, same-browser) --- */
-const party = {
-  code: null,
-  hostName: null,
-  hostLocalId: null,
-  members: [], // { name, alive, isLocal }
-  active: false,
-  isHost: false,
-  _originalHealth: undefined
-};
-
-function makePartyCode() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
-function renderPartyUI() {
-  const info = document.getElementById('partyInfo');
-  if (!party.code) {
-    info.style.display = 'none';
-    return;
-  }
-  document.getElementById('partyCodeDisplay').textContent = party.code;
-  document.getElementById('partyHost').textContent = party.hostName || '(unknown)';
-  const list = document.getElementById('partyMembersList');
-  list.innerHTML = '';
-  party.members.forEach(m => {
-    const li = document.createElement('li');
-    li.textContent = `${m.name} ${m.isLocal ? '(you)' : ''} ${m.alive ? '' : ' - DEAD'}`;
-    list.appendChild(li);
-  });
-  info.style.display = 'block';
-}
-
-document.getElementById('createPartyBtn').addEventListener('click', () => {
-  const name = prompt('Host name (visible in lobby):', selectedCharacter || 'Host') || 'Host';
-  party.code = makePartyCode();
-  party.hostName = name;
-  party.hostLocalId = 'local';
-  party.members = [{ name, alive: true, isLocal: true }];
-  party.active = false;
-  party.isHost = true;
-  party._originalHealth = undefined;
-  renderPartyUI();
-  alert('Party created. Code: ' + party.code);
-});
-
-document.getElementById('joinPartyBtn').addEventListener('click', () => {
-  const code = document.getElementById('joinCodeInput').value.trim();
-  const name = document.getElementById('joinNameInput').value.trim() || 'Guest';
-  if (!code) return alert('Enter party code.');
-  if (!party.code || code !== party.code) return alert('Invalid code (local party only).');
-  party.members.push({ name, alive: true, isLocal: false });
-  renderPartyUI();
-  alert(name + ' joined the party.');
-});
-
-document.getElementById('leavePartyBtn').addEventListener('click', () => {
-  if (party.isHost) {
-    party.code = null; party.hostName = null; party.members = []; party.active = false; party.isHost = false; party._originalHealth = undefined;
-    renderPartyUI();
-    alert('Party closed.');
-  } else {
-    party.members = party.members.filter(m => !m.isLocal);
-    renderPartyUI();
-    alert('You left the party.');
-  }
-});
-
-document.getElementById('startPartyRunBtn').addEventListener('click', () => {
-  if (!party.code) return alert('No party active.');
-  if (!party.isHost) return alert('Only the host can start the party run (local host only).');
-
-  party.active = true;
-  party._originalHealth = health;
-
-  const localMember = party.members.find(m => m.isLocal);
-  if (localMember) {
-    localMember.alive = true;
-    health = 1; // party mode gives 1 life
-  }
-
-  party.members.forEach(m => { m.alive = true; });
-  renderPartyUI();
-  alert('Party run started! All party members have 1 life. Round will end when all party members are dead simultaneously.');
-  startGame();
-});
-
-/* Party-aware death handling.
-   Call this function when the local player would die.
-*/
-function handleLocalDeath() {
-  if (party.active) {
-    // mark local member dead
-    const local = party.members.find(m => m.isLocal);
-    if (local) local.alive = false;
-    health = 0;
-    updateUI(); save();
-
-    // Wait 3000ms to allow other members to die "simultaneously"
-    setTimeout(() => {
-      const anyAlive = party.members.some(m => m.alive);
-      if (!anyAlive) {
-        partyRunEnded('all_dead_simultaneous');
-      } else {
-        // If some simulated remote members alive: round continues in this simple local model.
-        alert('Some party members still alive; round continues.');
-      }
-    }, 3000);
-
-  } else {
-    // non-party normal behavior
-    health--;
-    if (health <= 0) {
-      running = false; save(); alert('Game Over'); showScreen('home');
-    }
-  }
-}
-
-function partyRunEnded(reason) {
-  running = false;
-  party.active = false;
-
-  if (typeof party._originalHealth !== 'undefined') {
-    health = party._originalHealth;
-    delete party._originalHealth;
-  } else {
-    health = selectedCharacter === 'Athena' ? 5 : 3;
-  }
-
-  party.members.forEach(m => m.alive = false);
-  updateUI(); save();
-  renderPartyUI();
-  alert('Party run ended: ' + reason);
-  showScreen('home');
-}
-
 /* Game loop */
 setInterval(() => {
   if (!running) return;
   score++; totalScore++;
 
+  // Athena unlock: persistent totalScore (cumulative across runs)
   if (selectedCharacter === 'Odysseus' && totalScore >= 10000 && !athenaUnlocked) {
     athenaUnlocked = true;
     if (!unlocked.includes('Athena')) unlocked.push('Athena');
 
+    // Ensure Athena default skin is granted immediately
     if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
     const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
     if (def && !ownedSkinsByCharacter['Athena'].includes(def)) ownedSkinsByCharacter['Athena'].push(def);
@@ -607,9 +459,8 @@ setInterval(() => {
     if (obstacleLane === playerLane) {
       let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
       if (hit) {
-        // Use party-aware death handler
-        handleLocalDeath();
-        if (!running) return; // if run ended, skip further loop actions
+        health--;
+        if (health <= 0) { running = false; save(); alert('Game Over'); showScreen('home'); return; }
       }
     }
     resetObstacle();
