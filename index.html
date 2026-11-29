@@ -83,7 +83,7 @@ let totalScore = Number(localStorage.totalScore) || 0,
 
 let score = 0, health = 3, playerLane = 2, obstacleLane = 2, obstacleY = 0, coinLane = 2, coinY = 0, running = false, obstacleSpeed = 8, obstacleType = 'normal', playerState = 'run';
 
-/* DOM refs */
+/* DOM refs (elements exist because script is at end of body) */
 const player = document.getElementById('player'),
       obstacle = document.getElementById('obstacle'),
       coinObj = document.getElementById('coinObj'),
@@ -187,6 +187,119 @@ function save() {
   }
 }
 
+/* HIGH SCORE MODULE */
+const HS_KEY = 'eft_highscore_v1'; // key used in localStorage
+
+// highscore object shape: { score: Number, name: String|null, date: ISOString|null }
+function loadHighscore() {
+  try {
+    const raw = localStorage.getItem(HS_KEY);
+    if (!raw) return { score: 0, name: null, date: null };
+    const obj = JSON.parse(raw);
+    if (typeof obj.score !== 'number') return { score: 0, name: null, date: null };
+    return obj;
+  } catch (e) {
+    console.error('Failed to load highscore:', e);
+    return { score: 0, name: null, date: null };
+  }
+}
+
+function saveHighscore(hsObj) {
+  try {
+    localStorage.setItem(HS_KEY, JSON.stringify(hsObj));
+  } catch (e) {
+    console.error('Failed to save highscore:', e);
+  }
+}
+
+// wrap existing save() so highscore is persisted together with other data
+const _origSave = save;
+save = function() {
+  try {
+    _origSave();
+    if (typeof highscore !== 'undefined' && highscore && typeof highscore.score === 'number') {
+      saveHighscore(highscore);
+    }
+  } catch (e) {
+    console.error('Error in wrapped save():', e);
+    _origSave();
+  }
+};
+
+// in-memory highscore (loaded on startup)
+let highscore = loadHighscore();
+
+// ensure the highscore is visible in the UI; create nodes if missing
+function ensureHighscoreUI() {
+  // Home screen display
+  let homeHs = document.getElementById('highscore');
+  if (!homeHs) {
+    const homeEl = document.getElementById('home');
+    if (homeEl) {
+      const h = document.createElement('h2');
+      h.innerHTML = "Highscore: <span id='highscore'>0</span>";
+      const ref = document.getElementById('totalScore');
+      // safe insertion: if ref exists insert after it, otherwise append to home
+      if (ref && ref.parentNode) {
+        // insert after ref
+        if (ref.nextSibling) ref.parentNode.insertBefore(h, ref.nextSibling);
+        else ref.parentNode.appendChild(h);
+      } else {
+        homeEl.appendChild(h);
+      }
+    }
+    homeHs = document.getElementById('highscore');
+  }
+
+  // Game screen display (append to the game header)
+  let gameHs = document.getElementById('gameHighscore');
+  if (!gameHs) {
+    const scoreHeader = document.querySelector("#game h2");
+    if (scoreHeader) {
+      const span = document.createElement('span');
+      span.id = 'gameHighscore';
+      span.style.marginLeft = '12px';
+      span.textContent = ` | Highscore: ${highscore.score}`;
+      scoreHeader.appendChild(span);
+      gameHs = span;
+    }
+  }
+
+  // set values
+  if (homeHs) homeHs.textContent = String(highscore.score);
+  if (gameHs) gameHs.textContent = ` | Highscore: ${highscore.score}`;
+}
+
+// initialize UI immediately (safe: elements exist)
+ensureHighscoreUI();
+
+// Call this when the current run finishes (or whenever you want to check)
+// It compares currentScore (Number) to saved highscore, updates, saves, and returns true if new HS.
+function checkAndUpdateHighscore(currentScore, playerName = null) {
+  if (typeof currentScore !== 'number') currentScore = Number(currentScore) || 0;
+  if (currentScore > (highscore.score || 0)) {
+    highscore = {
+      score: currentScore,
+      name: playerName || null,
+      date: (new Date()).toISOString()
+    };
+    saveHighscore(highscore);
+    // update UI immediately
+    const hsEl = document.getElementById('highscore');
+    if (hsEl) hsEl.textContent = String(highscore.score);
+    const gameHs = document.getElementById('gameHighscore');
+    if (gameHs) gameHs.textContent = ` | Highscore: ${highscore.score}`;
+    // optional: flash action text
+    try {
+      action.textContent = 'New Highscore!';
+      setTimeout(()=>{ if (playerState === 'run') action.textContent = 'Run'; }, 2000);
+    } catch(e){/*ignore*/}
+
+    return true;
+  }
+  return false;
+}
+
 /* UI updates */
 function showScreen(id) {
   ['home','shop','dressing','game','aeneasSkins'].forEach(x => {
@@ -205,7 +318,8 @@ function updateUI() {
   document.getElementById('charName').textContent = selectedCharacter;
   document.getElementById('score').textContent = score;
   document.getElementById('health').textContent = health;
-  document.getElementById('athenaButton').style.display = athenaUnlocked || unlocked.includes('Athena') ? 'inline-block' : 'none';
+  const athBtn = document.getElementById('athenaButton');
+  if (athBtn) athBtn.style.display = athenaUnlocked || unlocked.includes('Athena') ? 'inline-block' : 'none';
   updateUnlockProgressUI();
 }
 
@@ -444,6 +558,7 @@ document.addEventListener('keydown', e => {
 
 /* Swipe detection */
 (function enableSwipe(el) {
+  if (!el) return;
   let startX = 0, startY = 0, startTime = 0;
   const MIN_DISTANCE = 40, MAX_OFF_AXIS = 80, MAX_TIME = 700;
   function onStart(x, y) { startX = x; startY = y; startTime = Date.now(); }
@@ -503,7 +618,28 @@ setInterval(() => {
       let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
       if (hit) {
         health--;
-        if (health <= 0) { running = false; save(); alert('Game Over'); showScreen('home'); return; }
+        if (health <= 0) {
+          running = false;
+
+          // Check highscore for this run and optionally prompt for a name
+          const wasNewHS = checkAndUpdateHighscore(score);
+          if (wasNewHS) {
+            // Prompt for a name (optional). Remove if you don't want prompts.
+            const name = prompt('New Highscore! Enter your name (optional):', '') || null;
+            if (name) {
+              // update the highscore with the provided name
+              checkAndUpdateHighscore(score, name);
+            }
+            alert('Game Over - New Highscore: ' + score + (name ? ' (' + name + ')' : ''));
+          } else {
+            alert('Game Over');
+          }
+
+          // persist overall state and return to home
+          save();
+          showScreen('home');
+          return;
+        }
       }
     }
     resetObstacle();
