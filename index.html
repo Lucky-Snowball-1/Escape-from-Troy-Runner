@@ -124,8 +124,9 @@ const characters = {
   }
 };
 
-/* GOLD skin price control */
-const GOLD_PRICE = 1000;
+/* SILVER and GOLD price control (easy to change) */
+const SILVER_PRICE = 200;   // price for Silver skin for each character
+const GOLD_PRICE = 1000;    // price for Gold skin for each character
 
 /* Load owned skins per character from localStorage */
 let ownedSkinsByCharacter = (() => {
@@ -137,19 +138,28 @@ let ownedSkinsByCharacter = (() => {
   }
 })();
 
-/* Ensure each character has at least its default skin owned */
+/* Ensure each character has at least its default skin owned, and add Silver/Gold metadata if missing */
 Object.keys(characters).forEach(chr => {
+  // ensure ownedSkinsByCharacter entry exists and contains default
   if (!Array.isArray(ownedSkinsByCharacter[chr])) {
     ownedSkinsByCharacter[chr] = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
   } else {
-    // Also ensure default is present if somehow missing
     const defaults = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
     defaults.forEach(d => { if (!ownedSkinsByCharacter[chr].includes(d)) ownedSkinsByCharacter[chr].push(d); });
   }
-});
 
-/* Add Gold skin metadata safely (normalized filename) */
-Object.keys(characters).forEach(chr => {
+  // add Silver skin metadata if missing
+  const hasSilver = characters[chr].baseSkins.some(s => s.id === 'silver');
+  if (!hasSilver) {
+    characters[chr].baseSkins.push({
+      id: 'silver',
+      name: 'Silver',
+      price: SILVER_PRICE,
+      src: `silver_${chr.toLowerCase().replace(/\s+/g,'_').replace(/[^\w\-]/g,'')}.png`
+    });
+  }
+
+  // add Gold skin metadata if missing
   const hasGold = characters[chr].baseSkins.some(s => s.id === 'gold');
   if (!hasGold) {
     characters[chr].baseSkins.push({
@@ -215,7 +225,7 @@ function updateUnlockProgressUI() {
   prog.textContent = (athenaUnlocked || unlocked.includes('Athena')) ? 'Athena unlocked' : `Odysseus progress: ${Math.min(current, needed)} / ${needed}`;
 }
 
-/* Purchase character: grants unlock and default skins; optionally grant gold when GOLD_PRICE===0 */
+/* Purchase character: grants unlock and default skins; optionally grant silver/gold when price is 0 */
 function buyCharacter(name, cost) {
   // If Athena has been unlocked by progress, allow claiming for free
   if (name === 'Athena' && athenaUnlocked) cost = 0;
@@ -226,8 +236,8 @@ function buyCharacter(name, cost) {
     coins -= cost;
     unlocked.push(name);
 
-    // Grant free/default skins and optionally gold if GOLD_PRICE === 0
-    const skinsToGrant = characters[name].baseSkins.filter(s => s.price === 0 || (s.id === 'gold' && GOLD_PRICE === 0)).map(s => s.id);
+    // Grant free/default skins and optionally silver/gold if their price === 0
+    const skinsToGrant = characters[name].baseSkins.filter(s => s.price === 0).map(s => s.id);
     ownedSkinsByCharacter[name] = Array.from(new Set([...(ownedSkinsByCharacter[name] || []), ...skinsToGrant]));
 
     // Ensure default always present
@@ -247,9 +257,21 @@ function buyCharacter(name, cost) {
   }
 }
 
-/* Buy skin for a character */
+/* Buy skin for a character
+   Enforces: To buy 'gold', character must already own 'silver' for that character.
+*/
 function buySkinForCharacter(characterName, skinId, price) {
   if (!ownedSkinsByCharacter[characterName]) ownedSkinsByCharacter[characterName] = [];
+
+  // Enforce Silver-before-Gold rule
+  if (skinId === 'gold') {
+    const ownsSilver = ownedSkinsByCharacter[characterName].includes('silver');
+    if (!ownsSilver) {
+      alert('You must purchase the Silver skin for ' + characterName + ' before buying Gold.');
+      return;
+    }
+  }
+
   if (!ownedSkinsByCharacter[characterName].includes(skinId)) {
     if (coins >= price) {
       coins -= price;
@@ -261,6 +283,8 @@ function buySkinForCharacter(characterName, skinId, price) {
     } else {
       alert('Not enough coins for this skin.');
     }
+  } else {
+    alert('You already own this skin.');
   }
 }
 
@@ -339,11 +363,30 @@ function renderShopSkins() {
     div.style.display = 'inline-block';
     div.style.margin = '8px';
     div.style.textAlign = 'center';
+
+    // Build inner HTML: show image, name, and button. If 'gold' and silver not owned, show note and disable buy.
+    let controlsHtml = '';
+    if (owned) {
+      controlsHtml = `<button onclick="selectSkinForCharacter('${chr}','${s.id}')">${isSelected ? 'Using' : 'Use'}</button>`;
+    } else {
+      // Determine if Gold should be disabled because Silver is not owned
+      if (s.id === 'gold') {
+        const hasSilver = (ownedSkinsByCharacter[chr] || []).includes('silver');
+        if (!hasSilver) {
+          controlsHtml = `<button disabled>Buy (${s.price})</button><div class="small" style="color:orange">Requires Silver skin first</div>`;
+        } else {
+          controlsHtml = `<button onclick="buySkinForCharacter('${chr}','${s.id}', ${s.price})">Buy (${s.price} coins)</button>`;
+        }
+      } else {
+        // For default/silver/other skins
+        controlsHtml = `<button onclick="buySkinForCharacter('${chr}','${s.id}', ${s.price})">Buy (${s.price} coins)</button>`;
+      }
+    }
+
     div.innerHTML = `
       <img src="${s.src}" alt="${s.name}" style="width:80px;height:80px;display:block;border: ${isSelected ? '3px solid gold' : '1px solid #ccc'}; margin-bottom:4px">
       <strong>${s.name}</strong><br>
-      ${owned ? `<button onclick="selectSkinForCharacter('${chr}','${s.id}')">${isSelected ? 'Using' : 'Use'}</button>`
-             : `<button onclick="buySkinForCharacter('${chr}','${s.id}', ${s.price})">Buy (${s.price} coins)</button>`}
+      ${controlsHtml}
     `;
     panel.appendChild(div);
   });
@@ -474,6 +517,39 @@ setInterval(() => {
 setCharacterSprite();
 renderShopSkins();
 showScreen('home');
+
+/* Simple helper to add coins for testing */
+function addCoins(n) {
+  coins += n;
+  save();
+  updateUI();
+}
+
+/* Wire up a small "add coins" debug button on load and keyboard shortcut */
+document.addEventListener('DOMContentLoaded', () => {
+  // ensure UI shows initial state
+  updateUI();
+
+  // attach a keyboard shortcut for debug add coins (press C)
+  document.addEventListener('keydown', e => {
+    if (e.key === 'C' || e.key === 'c') {
+      addCoins(500);
+      alert('+500 coins');
+    }
+  });
+
+  // render skins if you open the skins screen by default
+  renderShopSkins();
+});
+
+/* Expose some functions to global for buttons */
+window.buySkinForCharacter = buySkinForCharacter;
+window.buyCharacter = buyCharacter;
+window.selectCharacter = selectCharacter;
+window.showScreen = showScreen;
+window.startGame = startGame;
+window.renderShopSkins = renderShopSkins;
+window.addCoins = addCoins;
 
 </script>
 </body>
