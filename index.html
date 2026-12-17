@@ -2,6 +2,11 @@
 <html lang="en"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escape From Troy - Winter of Olympus</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e4eef5;color:#202b39;font-family:Arial,sans-serif;text-align:center}header{background:#233f52;color:white;padding:14px}h1{margin:6px}button,select{font:inherit;padding:11px 14px;margin:5px;border:1px solid #47647c;border-radius:8px;background:#fff;color:#202b39;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){background:#d5e9f8}.screen{display:none;padding:15px} .screen.active{display:block}.card{max-width:760px;margin:12px auto;padding:16px;border-radius:12px;background:white;box-shadow:0 2px 8px #203b4a22}.stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.small{font-size:13px;color:#526476}.quest{border-top:1px solid #dde5e9;padding:12px 4px}.quest strong{display:block}#gameArea{position:relative;width:min(96vw,600px);aspect-ratio:3/4;max-height:800px;margin:10px auto;border:3px solid #2b4051;overflow:hidden;background:linear-gradient(#b9d9ea,#83cdb0);touch-action:none} .lane{position:absolute;top:0;bottom:0;width:33.333%;border-left:2px dashed #ffffffaa}.lane:nth-child(1){left:0;border:0}.lane:nth-child(2){left:33.333%}.lane:nth-child(3){left:66.666%}#player,#obstacle,#coinObj{position:absolute;object-fit:contain;width:13.333%;height:10%;left:43.333%}#player{bottom:2%}#obstacle,#coinObj{top:-12%;pointer-events:none}.fallback{position:absolute;border:3px solid #142b32;border-radius:10px;display:none;align-items:center;justify-content:center;font-size:24px}#playerFallback{background:#a35434}#obstacleFallback{background:#d67b54}#coinFallback{background:#eac548;border-radius:50%}#player{z-index:3}#obstacle{z-index:2}#coinObj{z-index:1}.controls{display:flex;flex-wrap:wrap;justify-content:center}.banner{font-weight:bold;color:#9d2133}.progress{height:9px;border-radius:8px;background:#e2e4ea;overflow:hidden;margin:6px auto;width:min(90%,350px)}.progress>span{display:block;background:#308665;height:100%}#message{min-height:22px;color:#364a55}#xmasOpen{background:#f6e8e6}#notice{font-weight:bold;min-height:20px} .tag{font-size:12px;opacity:.7}
+#solarImpact{position:absolute;left:37%;top:-25%;width:26%;aspect-ratio:1;z-index:8;pointer-events:none;display:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5ab 3%,#ffc832 38%,#ff5b16 70%,#c62a08 100%);box-shadow:0 0 25px 7px #ff9e18,0 0 65px 18px #ff6520;animation:sunCrash .65s ease-in forwards}
+#solarFlames{position:absolute;bottom:0;left:0;right:0;height:22%;z-index:7;pointer-events:none;display:none;background:repeating-linear-gradient(110deg,transparent 0 7%,#e44812aa 8% 11%,#ffd44abb 12% 16%,transparent 17% 23%);animation:flameFade .7s ease-out forwards}
+#moonShield{position:absolute;z-index:6;bottom:1%;width:18%;height:12%;border:5px solid #a9cfff;border-radius:50%;box-shadow:0 0 20px #d2e9ff;pointer-events:none;display:none}
+@keyframes sunCrash{0%{top:-30%;transform:scale(.45)}65%{top:64%;transform:scale(1.6)}100%{top:72%;transform:scale(1.9);opacity:0}}
+@keyframes flameFade{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
 </style></head><body>
 <header><h1>Escape From Troy</h1><div>The Winter of Olympus</div></header>
 <section id="home" class="screen"><div class="card"><h2>Home</h2><div class="stats"><span>Coins: <b class="coinBalance">0</b></span><span>Total score: <b id="totalScore">0</b></span><span>Character: <b id="characterDisplay">Aeneas</b></span></div><label for="difficulty">Difficulty</label><select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Legendary</option></select><br><button id="play">Play Runner</button><button data-screen="shop">Shop</button><button data-screen="dressing">Dressing Room</button><button id="christmasButton" data-screen="christmas">🎄 Christmas Event</button></div></section>
@@ -9,7 +14,7 @@
 <section id="dressing" class="screen"><div class="card"><h2>Dressing Room</h2><div id="dressingList"></div><h3>Owned skins</h3><div id="skinList"></div><button data-screen="home">Home</button></div></section>
 <section id="christmas" class="screen"><div class="card"><h2>🎄 Christmas Challenges</h2><div class="stats"><span>Festive coins: <b class="festiveBalance">0</b></span><span>Presents: <b id="presentCount">0</b></span><span>Regular coins: <b class="coinBalance">0</b></span></div><p class="small">Work on one quest at a time. Pay 25 regular coins to replace it with a different quest. Progress on the replaced quest is lost.</p><div id="questBox" class="quest"></div><button id="refreshQuest">Refresh quest (25 coins)</button><p id="notice" aria-live="polite"></p><hr><button id="openPresent">🎁 Open Present</button><button data-screen="christmasShop">Christmas Skin Shop</button><button data-screen="home">Home</button></div></section>
 <section id="christmasShop" class="screen"><div class="card"><h2>🎅 Festive Skins</h2><p>Festive coins: <b class="festiveBalance">0</b></p><div id="festiveShopItems"></div><button data-screen="christmas">Back to Christmas</button></div></section>
-<section id="game" class="screen"><h2>Score: <span id="score">0</span> | Health: <span id="health">3</span> | Speed: <span id="speed">8</span> | <span id="heroStatus"></span></h2><p id="message" aria-live="polite">Swipe left/right to switch lanes, up to jump and down to duck. Tap the arena, press Space, or use Attack to defeat nearby soldiers.</p><div id="gameArea"><div class="lane"></div><div class="lane"></div><div class="lane"></div><img id="player" alt="Player"><img id="obstacle" alt="Obstacle"><img id="coinObj" alt="Coin"><div class="fallback" id="playerFallback">⚔️</div><div class="fallback" id="obstacleFallback">🪨</div><div class="fallback" id="coinFallback">★</div></div><div class="controls"><button data-move="left">◀ Left</button><button data-move="right">Right ▶</button><button data-move="jump">⬆ Jump</button><button data-move="duck">⬇ Duck</button><button id="attackButton">⚔ Attack</button></div><button id="exitRun">End Run</button></section>
+<section id="game" class="screen"><h2>Score: <span id="score">0</span> | Health: <span id="health">3</span> | Speed: <span id="speed">8</span> | <span id="heroStatus"></span></h2><p id="message" aria-live="polite">Swipe left/right to switch lanes, up to jump and down to duck. Tap the arena, press Space, or use Attack to defeat nearby soldiers.</p><div id="gameArea"><div class="lane"></div><div class="lane"></div><div class="lane"></div><img id="player" alt="Player"><img id="obstacle" alt="Obstacle"><img id="coinObj" alt="Coin"><div id="solarImpact"></div><div id="solarFlames"></div><div id="moonShield"></div><div class="fallback" id="playerFallback">⚔️</div><div class="fallback" id="obstacleFallback">🪨</div><div class="fallback" id="coinFallback">★</div></div><div class="controls"><button data-move="left">◀ Left</button><button data-move="right">Right ▶</button><button data-move="jump">⬆ Jump</button><button data-move="duck">⬇ Duck</button><button id="attackButton">⚔ Attack</button></div><button id="exitRun">End Run</button></section>
 <script>
 // Change ONLY this word to OFF to hide/disable the entire Christmas event.
 const CHRISTMAS_EVENT = "ON"; // "ON" or "OFF"
@@ -22,13 +27,13 @@ const load = (key,def) => {try {const v=localStorage.getItem(key);return v===nul
 const rawNumber = (key) => {const v=localStorage.getItem(key);let n=Number(v);return Number.isFinite(n)&&n>=0?n:0;};
 let coins=rawNumber('coins');let totalScore=rawNumber('totalScore');
 let selectedCharacter=localStorage.getItem('selectedCharacter')||'Aeneas';
-const standardNames=['Aeneas','Trojan Soldier','Achilles','Odysseus','Athena','Hector','Cassandra'];
+const standardNames=['Aeneas','Trojan Soldier','Achilles','Odysseus','Athena','Hector','Cassandra','Apollo & Artemis'];
 let unlocked=load('unlocked',['Aeneas']);if(!Array.isArray(unlocked))unlocked=['Aeneas'];
 if(localStorage.getItem('athenaUnlocked')==='true'&&!unlocked.includes('Athena'))unlocked.push('Athena');
 let classicSkins=load('skins',[]);if(!Array.isArray(classicSkins))classicSkins=[];
 let selectedSkin=localStorage.getItem('selectedSkin')||'';
-const heroImages={'Aeneas':'aeneas.png','Trojan Soldier':'trojan_soldier.png','Achilles':'achilles.png','Odysseus':'odysseus.png','Athena':'athena.png','Hector':'hector.png','Cassandra':'cassandra.png'};
-const heroPrices={'Trojan Soldier':50,'Achilles':500,'Odysseus':1000,'Hector':1500,'Cassandra':2000};
+const heroImages={'Aeneas':'aeneas.png','Trojan Soldier':'trojan_soldier.png','Achilles':'achilles.png','Odysseus':'odysseus.png','Athena':'athena.png','Hector':'hector.png','Cassandra':'cassandra.png','Apollo & Artemis':'apollo_artemis.png'};
+const heroPrices={'Trojan Soldier':50,'Achilles':500,'Odysseus':1000,'Hector':1500,'Cassandra':2000,'Apollo & Artemis':8000};
 const festiveSkins=[
  {name:'Santa Aeneas',hero:'Aeneas',cost:100,file:'santa_aeneas.png'},
  {name:'Elf Soldier',hero:'Trojan Soldier',cost:150,file:'elf_soldier.png'},
@@ -108,7 +113,7 @@ function track(metric,value,kind='add'){
  if(quest.progress>q.target)quest.progress=q.target;
  saveAll();if(activeScreen==='christmas')renderQuest();
 }
-let score=0,health=3,speed=8,running=false,lane=2,obLane=2,obY=-110,obType='rock',coinLane=1,coinY=-280,action='run',actionUntil=0,hitDone=false,coinDone=false,soldierDefeated=false,lastAttackAt=-10000,lastShieldAt=-30000;
+let score=0,health=3,speed=8,running=false,lane=2,obLane=2,obY=-110,obType='rock',coinLane=1,coinY=-280,action='run',actionUntil=0,hitDone=false,coinDone=false,soldierDefeated=false,lastAttackAt=-10000,lastShieldAt=-30000,divineElapsed=0,nextDivinePower="apollo",lunarShield=false,solarActive=false,solarEndsAt=0;
 const area=$('gameArea');let last=0,scoreAccumulator=0,runDifficulty='Normal';
 const speedBase={Easy:5,Normal:8,Hard:10,Legendary:12};
 const coinMult={Easy:1,Normal:2,Hard:3,Legendary:5};
@@ -122,10 +127,11 @@ function spriteSrc(){if(ownedFestiveSkins.includes(equippedFestiveSkins[selected
 function position(el,fb,ln,y){el.style.left=((ln-.5)/3*100-6.7)+'%';el.style.top=y+'%';fb.style.left=el.style.left;fb.style.top=y+'%';fb.style.width=el.style.width||'13.333%';fb.style.height=el.style.height||'10%';}
 function showSprite(img,fb,hidden=false){if(hidden){img.style.visibility='hidden';fb.style.display='none';return;}let ok=img.complete&&img.naturalWidth>0;img.style.visibility=ok?'visible':'hidden';fb.style.display=ok?'none':'flex';}
 function drawRunner(now){const p=$('player');p.style.left=((lane-.5)/3*100-6.7)+'%';p.style.bottom=action==='jump'?'11%': '2%';p.style.height=action==='duck'?'6%':'10%';
+ const moon=$('moonShield');moon.style.left=((lane-.5)/3*100-9)+'%';moon.style.display=selectedCharacter==='Apollo & Artemis'&&lunarShield?'block':'none';
  const pfb=$('playerFallback');pfb.style.left=p.style.left;pfb.style.bottom=p.style.bottom;pfb.style.top='auto';pfb.style.width='13.333%';pfb.style.height=p.style.height;
  const ob=$('obstacle'),coin=$('coinObj');position(ob,$('obstacleFallback'),obLane,obY);position(coin,$('coinFallback'),coinLane,coinY);showSprite(p,pfb);showSprite(ob,$('obstacleFallback'),soldierDefeated);showSprite(coin,$('coinFallback'),coinDone);
 }
-function startRun(){score=0;lastAttackAt=-10000;lastShieldAt=-30000;health=(selectedCharacter==='Athena'||selectedCharacter==='Hector')?5:3;lane=2;action='run';actionUntil=0;runDifficulty=$('difficulty').value;speed=speedBase[runDifficulty];scoreAccumulator=0;
+function startRun(){score=0;lastAttackAt=-10000;lastShieldAt=-30000;divineElapsed=0;nextDivinePower='apollo';lunarShield=false;solarActive=false;solarEndsAt=0;$('solarImpact').style.display='none';$('solarFlames').style.display='none';health=selectedCharacter==='Apollo & Artemis'?6:(selectedCharacter==='Athena'||selectedCharacter==='Hector')?5:3;lane=2;action='run';actionUntil=0;runDifficulty=$('difficulty').value;speed=speedBase[runDifficulty];scoreAccumulator=0;
  if(christmasOn&&qdef().mode==='run')quest.progress=0;
  $('player').src=spriteSrc();running=true;resetObstacle();resetCoin();showScreen('game');drawRunner(performance.now());}
 $('play').addEventListener('click',startRun);
@@ -156,26 +162,57 @@ for(const b of document.querySelectorAll('[data-move]'))b.addEventListener('clic
 document.addEventListener('keydown',e=>{const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'duck', ' ':'attack',a:'left',d:'right',w:'jump',s:'duck'};if(map[e.key]&&running){e.preventDefault();if(!e.repeat){if(map[e.key]==='attack')attackSoldier();else move(map[e.key]);}}});
 let tx=0,ty=0;area.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY;},{passive:true});
 area.addEventListener('touchend',e=>{if(!running)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<30){attackSoldier();return;}move(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'jump':'duck');});
+// Celestial Twins: every 15 seconds of active gameplay, alternating between powers.
+function celestialPower(now){
+ if(nextDivinePower==='apollo'){
+   lunarShield=false; // Artemis protection ends when Apollo takes over.
+   // The sun falls and burns away the current obstacle in every lane (one exists at a time).
+   solarActive=true;solarEndsAt=now+700;
+   $('solarImpact').style.animation='none';$('solarFlames').style.animation='none';
+   void $('solarImpact').offsetWidth; // restart CSS animation
+   $('solarImpact').style.animation='sunCrash .65s ease-in forwards';
+   $('solarFlames').style.animation='flameFade .7s ease-out forwards';
+   $('solarImpact').style.display='block';$('solarFlames').style.display='block';
+   if(obType==='soldier' && !soldierDefeated && !hitDone)track('soldiers',1);
+   soldierDefeated=true;hitDone=true; // no collision damage from destroyed obstacle
+   $('message').textContent='☀ Solar Strike! The sun crashes down and burns away the obstacles!';
+   nextDivinePower='artemis';
+ }else{
+   lunarShield=true; // protects from the next collision, until it is used or the next solar strike
+   $('message').textContent='🌙 Artemis activates Lunar Protection! Your next hit is blocked.';
+   nextDivinePower='apollo';
+ }
+}
+function updateDivine(dt,now){
+ if(selectedCharacter!=='Apollo & Artemis')return;
+ divineElapsed+=dt;
+ if(divineElapsed>=15){divineElapsed-=15;celestialPower(now);}
+ if(solarActive&&now>=solarEndsAt){
+   solarActive=false;$('solarImpact').style.display='none';$('solarFlames').style.display='none';
+   resetObstacle(); // replace burned obstacle AFTER animation finishes
+ }
+}
 function gameLoop(now){const dt=Math.min(0.05,(now-last||16)/1000);last=now;
- if(running){if(action!=='run'&&now>=actionUntil)action='run';
+ if(running){updateDivine(dt,now);if(action!=='run'&&now>=actionUntil)action='run';
   // 30 score points per second. Speed increases only AFTER score 500, by one per 100 points.
   scoreAccumulator+=dt*30;const gained=Math.floor(scoreAccumulator);if(gained){scoreAccumulator-=gained;score+=gained;totalScore+=gained;track('score',gained);}
   speed=speedBase[runDifficulty]+Math.max(0,Math.floor((score-500)/100));
   const delta=speed*dt*3.4;obY+=delta;coinY+=delta;
   if(!coinDone&&coinY>=78&&coinY<90&&coinLane===lane){coinDone=true;const gainedCoins=coinMult[runDifficulty];coins+=gainedCoins;track('coins',1);$('message').textContent='Collected '+gainedCoins+' coin(s)!';}
   if(coinY>105)resetCoin();
-  if(!hitDone&&obY>=77){hitDone=true;
+  if(!hitDone&&!solarActive&&obY>=77){hitDone=true;
    if(obLane===lane){const safe=(obType==='rock'&&action==='jump')||(obType==='wall'&&action==='duck');
     if(safe){if(obType==='rock')track('rocks',1);if(obType==='wall')track('ducks',1);$('message').textContent='Obstacle cleared!';}
     
     else{
        // Hector automatically blocks the next hit if his shield cooldown is ready.
-       if(selectedCharacter==='Hector' && now-lastShieldAt>=30000){lastShieldAt=now;$('message').textContent='Hector blocked the hit with his shield!';}
+       if(selectedCharacter==='Apollo & Artemis' && lunarShield){lunarShield=false;$('message').textContent='🌙 Artemis shield absorbed the hit!';}
+       else if(selectedCharacter==='Hector' && now-lastShieldAt>=30000){lastShieldAt=now;$('message').textContent='Hector blocked the hit with his shield!';}
        else{health--; $('message').textContent='Hit!';if(health<=0)endRun();}
       }
    }
   }
-  if(obY>105) resetObstacle();
+  if(obY>105 && !solarActive) resetObstacle();
   drawRunner(now);renderLive();if(gained)saveAll();
  }
  requestAnimationFrame(gameLoop);
@@ -187,6 +224,9 @@ function renderLive(){
   const names=['','Left','Middle','Right'];
   const types={rock:'Rock: jump',wall:'Wall: duck',soldier:'Soldier: attack or dodge'};
   status='🔮 Prophecy: '+names[obLane]+' lane, '+types[obType];
+ } else if(selectedCharacter==='Apollo & Artemis'){
+  const secondsLeft=Math.ceil(Math.max(0,15-divineElapsed));
+  status=(nextDivinePower==='apollo'?'☀ Apollo Solar Strike':'🌙 Artemis Lunar Protection')+' in '+secondsLeft+'s'+(lunarShield?' | Moon shield ready':'');
  } else if(selectedCharacter==='Hector'){
   const secondsLeft=Math.ceil(Math.max(0,30000-(performance.now()-lastShieldAt))/1000);
   status=secondsLeft?'🛡 Shield: '+secondsLeft+'s':'🛡 Shield ready';
