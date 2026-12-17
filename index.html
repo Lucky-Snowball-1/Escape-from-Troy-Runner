@@ -34,7 +34,7 @@ const festiveSkins=[
  {name:'Elf Soldier',hero:'Trojan Soldier',cost:150,file:'elf_soldier.png'},
  {name:'Nutcracker Odysseus',hero:'Odysseus',cost:250,file:'nutcracker_odysseus.png'},
  {name:'Gingerbread Achilles',hero:'Achilles',cost:350,file:'gingerbread_achilles.png'},
- {name:'Mrs Claus Athena',hero:'Athena',cost:500,file:'mrs_claus_athena.png'}
+ {name:'Mrs Claus Athena',hero:'Athena',cost:500,file:'mrs claus_athena.png'}
 ];
 // Saved under separate keys so turning the event off does not erase it.
 let festiveCoins=load('xmas_festiveCoins',0),presents=load('xmas_presents',0);
@@ -98,7 +98,7 @@ function claimQuest(){if(!christmasOn)return;const q=qdef();if(quest.progress<q.
 function chooseNewQuest(unpaid){const options=questTemplates.filter(q=>q.id!==quest.id);const next=options[Math.floor(Math.random()*options.length)];quest={id:next.id,progress:0,claimed:false};}
 $('refreshQuest').addEventListener('click',()=>{if(!christmasOn)return;if(coins<25){notice('You need 25 regular coins to refresh.');return;}coins-=25;chooseNewQuest(false);saveAll();renderUI();notice('New quest! 25 regular coins spent.');});
 $('openPresent').addEventListener('click',()=>{if(!christmasOn||presents<=0){notice('You have no presents.');return;}
-  const r=Math.random();const reward=r<.100?1000000:10;
+  const r=Math.random();const reward=r<.001?1000000:r<.01?500:r<.02?250:r<.10?100:r<.30?50:r<.60?25:10;
   presents--;festiveCoins+=reward;saveAll();renderUI();notice('🎁 You found '+reward+' festive coins!');});
 function track(metric,value,kind='add'){
  if(!christmasOn)return;const q=qdef();if(q.metric!==metric)return;
