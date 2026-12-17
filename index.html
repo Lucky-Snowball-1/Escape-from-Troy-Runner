@@ -1,692 +1,160 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Escape From Troy Runner v7 - Coins +10</title>
+<html lang="en"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escape From Troy - Winter of Olympus</title>
 <style>
-body{font-family:Arial;text-align:center}
-#home,#shop,#dressing,#game,#aeneasSkins{display:none}
-button,select{padding:10px;margin:5px}
-#gameArea{width:600px;height:800px;border:2px solid #000;margin:auto;position:relative;overflow:hidden;background:lightblue}
-.lane{position:absolute;top:0;width:200px;height:800px;border-left:1px dashed gray}
-#lane1{left:0}#lane2{left:200px}#lane3{left:400px}
-#player,#obstacle,#coinObj{width:80px;height:80px;position:absolute}
-#player{bottom:20px}
-#coinObj{width:50px;height:50px}
-#gameArea { touch-action: pan-y; -ms-touch-action: pan-y; user-select: none; }
-#skinsList img { display:block; margin:0 auto 6px; }
-</style>
-</head>
-<body>
-<div id='home'>
-  <h1>Escape From Troy</h1>
-  <h2>Total Score: <span id='totalScore'>0</span></h2>
-  <h2>Coins: <span id='coins'>0</span></h2>
-  <h2>Character: <span id='charName'>Aeneas</span></h2>
-  <select id='difficulty'><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Legendary</option></select><br>
-  <button onclick='startGame()'>Play</button>
-  <button onclick="showScreen('shop')">Shop</button>
-  <button onclick="showScreen('dressing')">Dressing Room</button>
-</div>
-
-<div id='shop'>
-  <h2>Shop</h2>
-  <div>
-    <button onclick="buyCharacter('Trojan Soldier',50)">Buy Trojan Soldier (50 coins)</button>
-    <button onclick="buyCharacter('Achilles',500)">Buy Achilles (500 coins)</button>
-    <button onclick="buyCharacter('Odysseus',1000)">Buy Odysseus (1000 coins)</button>
-    <button onclick="buyCharacter('Athena',0)">Buy / Claim Athena</button>
-  </div>
-  <div style="margin-top:10px;">
-    <button onclick="showScreen('aeneasSkins')">Open Skins</button>
-  </div>
-  <button onclick="showScreen('home')">Home</button>
-</div>
-
-<div id='aeneasSkins'>
-  <h2 id="skinsTitle">Skins</h2>
-  <div id="skinsList"></div>
-  <button onclick="showScreen('shop')">Back</button>
-</div>
-
-<div id='dressing'>
-  <h2>Dressing Room</h2>
-  <button onclick="selectCharacter('Aeneas')">Aeneas</button>
-  <button onclick="selectCharacter('Trojan Soldier')">Trojan Soldier</button>
-  <button onclick="selectCharacter('Achilles')">Achilles</button>
-  <button onclick="selectCharacter('Odysseus')">Odysseus</button>
-  <button id='athenaButton' onclick="selectCharacter('Athena')" style='display:none'>Athena</button><br>
-  <button onclick="showScreen('home')">Home</button>
-</div>
-
-<div id='game'>
-  <h2>Score: <span id='score'>0</span> | Health: <span id='health'>3</span> | Action: <span id='action'>Run</span></h2>
-  <div id='gameArea'>
-    <div id='lane1' class='lane'></div>
-    <div id='lane2' class='lane'></div>
-    <div id='lane3' class='lane'></div>
-    <img id='player' src='aeneas.png' alt='player'>
-    <img id='obstacle' src='greek_soldier.png' alt='obstacle'>
-    <img id='coinObj' src='coin.png' alt='coin'>
-  </div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#e4eef5;color:#202b39;font-family:Arial,sans-serif;text-align:center}header{background:#233f52;color:white;padding:14px}h1{margin:6px}button,select{font:inherit;padding:11px 14px;margin:5px;border:1px solid #47647c;border-radius:8px;background:#fff;color:#202b39;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){background:#d5e9f8}.screen{display:none;padding:15px} .screen.active{display:block}.card{max-width:760px;margin:12px auto;padding:16px;border-radius:12px;background:white;box-shadow:0 2px 8px #203b4a22}.stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.small{font-size:13px;color:#526476}.quest{border-top:1px solid #dde5e9;padding:12px 4px}.quest strong{display:block}#gameArea{position:relative;width:min(96vw,600px);aspect-ratio:3/4;max-height:800px;margin:10px auto;border:3px solid #2b4051;overflow:hidden;background:linear-gradient(#b9d9ea,#83cdb0);touch-action:none} .lane{position:absolute;top:0;bottom:0;width:33.333%;border-left:2px dashed #ffffffaa}.lane:nth-child(1){left:0;border:0}.lane:nth-child(2){left:33.333%}.lane:nth-child(3){left:66.666%}#player,#obstacle,#coinObj{position:absolute;object-fit:contain;width:13.333%;height:10%;left:43.333%}#player{bottom:2%}#obstacle,#coinObj{top:-12%;pointer-events:none}.fallback{position:absolute;border:3px solid #142b32;border-radius:10px;display:none;align-items:center;justify-content:center;font-size:24px}#playerFallback{background:#a35434}#obstacleFallback{background:#d67b54}#coinFallback{background:#eac548;border-radius:50%}#player{z-index:3}#obstacle{z-index:2}#coinObj{z-index:1}.controls{display:flex;flex-wrap:wrap;justify-content:center}.banner{font-weight:bold;color:#9d2133}.progress{height:9px;border-radius:8px;background:#e2e4ea;overflow:hidden;margin:6px auto;width:min(90%,350px)}.progress>span{display:block;background:#308665;height:100%}#message{min-height:22px;color:#364a55}#xmasOpen{background:#f6e8e6}#notice{font-weight:bold;min-height:20px} .tag{font-size:12px;opacity:.7}
+</style></head><body>
+<header><h1>Escape From Troy</h1><div>The Winter of Olympus</div></header>
+<section id="home" class="screen"><div class="card"><h2>Home</h2><div class="stats"><span>Coins: <b class="coinBalance">0</b></span><span>Total score: <b id="totalScore">0</b></span><span>Character: <b id="characterDisplay">Aeneas</b></span></div><label for="difficulty">Difficulty</label><select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Legendary</option></select><br><button id="play">Play Runner</button><button data-screen="shop">Shop</button><button data-screen="dressing">Dressing Room</button><button id="christmasButton" data-screen="christmas">🎄 Christmas Event</button></div></section>
+<section id="shop" class="screen"><div class="card"><h2>Character Shop</h2><p>Use normal coins to buy characters.</p><div id="characterShop"></div><button data-screen="home">Home</button></div></section>
+<section id="dressing" class="screen"><div class="card"><h2>Dressing Room</h2><div id="dressingList"></div><h3>Owned skins</h3><div id="skinList"></div><button data-screen="home">Home</button></div></section>
+<section id="christmas" class="screen"><div class="card"><h2>🎄 Christmas Challenges</h2><div class="stats"><span>Festive coins: <b class="festiveBalance">0</b></span><span>Presents: <b id="presentCount">0</b></span><span>Regular coins: <b class="coinBalance">0</b></span></div><p class="small">Work on one quest at a time. Pay 25 regular coins to replace it with a different quest. Progress on the replaced quest is lost.</p><div id="questBox" class="quest"></div><button id="refreshQuest">Refresh quest (25 coins)</button><p id="notice" aria-live="polite"></p><hr><button id="openPresent">🎁 Open Present</button><button data-screen="christmasShop">Christmas Skin Shop</button><button data-screen="home">Home</button></div></section>
+<section id="christmasShop" class="screen"><div class="card"><h2>🎅 Festive Skins</h2><p>Festive coins: <b class="festiveBalance">0</b></p><div id="festiveShopItems"></div><button data-screen="christmas">Back to Christmas</button></div></section>
+<section id="game" class="screen"><h2>Score: <span id="score">0</span> | Health: <span id="health">3</span> | Speed: <span id="speed">8</span></h2><p id="message" aria-live="polite">Swipe left/right to switch lanes, up to jump and down to duck. Arrow keys work too.</p><div id="gameArea"><div class="lane"></div><div class="lane"></div><div class="lane"></div><img id="player" alt="Player"><img id="obstacle" alt="Obstacle"><img id="coinObj" alt="Coin"><div class="fallback" id="playerFallback">⚔️</div><div class="fallback" id="obstacleFallback">🪨</div><div class="fallback" id="coinFallback">★</div></div><div class="controls"><button data-move="left">◀ Left</button><button data-move="right">Right ▶</button><button data-move="jump">⬆ Jump</button><button data-move="duck">⬇ Duck</button></div><button id="exitRun">End Run</button></section>
 <script>
-/* Persistent game/player variables */
-let totalScore = Number(localStorage.totalScore) || 0,
-    coins = Number(localStorage.coins) || 0,
-    selectedCharacter = localStorage.selectedCharacter || 'Aeneas',
-    unlocked = (() => { try { return JSON.parse(localStorage.unlocked || '["Aeneas"]'); } catch(e) { return ["Aeneas"]; } })(),
-    athenaUnlocked = (localStorage.athenaUnlocked === 'true'),
-    skins = (() => { try { return JSON.parse(localStorage.skins || '[]'); } catch(e) { return []; } })(),
-    selectedSkin = localStorage.selectedSkin || '';
+// Change ONLY this word to OFF to hide/disable the entire Christmas event.
+const CHRISTMAS_EVENT = "ON"; // "ON" or "OFF"
+const christmasOn = CHRISTMAS_EVENT === "ON";
 
-let score = 0, health = 3, playerLane = 2, obstacleLane = 2, obstacleY = 0, coinLane = 2, coinY = 0, running = false, obstacleSpeed = 8, obstacleType = 'normal', playerState = 'run';
-
-/* DOM refs (elements exist because script is at end of body) */
-const player = document.getElementById('player'),
-      obstacle = document.getElementById('obstacle'),
-      coinObj = document.getElementById('coinObj'),
-      action = document.getElementById('action');
-
-/* Characters and their base skins; each skin: { id, name, price, src } */
-const characters = {
-  'Aeneas': {
-    price: 0,
-    baseSkins: [
-      { id: 'default', name: 'Default', price: 0, src: 'aeneas.png' },
-      { id: 'meow', name: 'Meow Meow Cat', price: 200, src: 'cat_aeneas.png' }
-    ]
-  },
-  'Trojan Soldier': {
-    price: 50,
-    baseSkins: [
-      { id: 'default', name: 'Default', price: 0, src: 'trojan_soldier.png' }
-    ]
-  },
-  'Achilles': {
-    price: 500,
-    baseSkins: [
-      { id: 'default', name: 'Default', price: 0, src: 'achilles.png' }
-    ]
-  },
-  'Odysseus': {
-    price: 1000,
-    baseSkins: [
-      { id: 'default', name: 'Default', price: 0, src: 'odysseus.png' }
-    ]
-  },
-  'Athena': {
-    price: 0,
-    baseSkins: [
-      { id: 'default', name: 'Default', price: 0, src: 'athena.png' }
-    ]
-  }
-};
-
-/* SILVER and GOLD price control (easy to change) */
-const SILVER_PRICE = 200;   // price for Silver skin for each character
-const GOLD_PRICE = 1000;    // price for Gold skin for each character
-
-/* Load owned skins per character from localStorage */
-let ownedSkinsByCharacter = (() => {
-  try {
-    const parsed = JSON.parse(localStorage.ownedSkinsByCharacter || '{}');
-    return (parsed && typeof parsed === 'object') ? parsed : {};
-  } catch (e) {
-    return {};
-  }
-})();
-
-/* Ensure each character has at least its default skin owned, and add Silver/Gold metadata if missing */
-Object.keys(characters).forEach(chr => {
-  // ensure ownedSkinsByCharacter entry exists and contains default
-  if (!Array.isArray(ownedSkinsByCharacter[chr])) {
-    ownedSkinsByCharacter[chr] = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
-  } else {
-    const defaults = characters[chr].baseSkins.filter(s=>s.price===0).map(s=>s.id);
-    defaults.forEach(d => { if (!ownedSkinsByCharacter[chr].includes(d)) ownedSkinsByCharacter[chr].push(d); });
-  }
-
-  // add Silver skin metadata if missing
-  const hasSilver = characters[chr].baseSkins.some(s => s.id === 'silver');
-  if (!hasSilver) {
-    characters[chr].baseSkins.push({
-      id: 'silver',
-      name: 'Silver',
-      price: SILVER_PRICE,
-      src: `silver_${chr.toLowerCase().replace(/\s+/g,'_').replace(/[^\w\-]/g,'')}.png`
-    });
-  }
-
-  // add Gold skin metadata if missing
-  const hasGold = characters[chr].baseSkins.some(s => s.id === 'gold');
-  if (!hasGold) {
-    characters[chr].baseSkins.push({
-      id: 'gold',
-      name: 'Gold',
-      price: GOLD_PRICE,
-      src: `gold_${chr.toLowerCase().replace(/\s+/g,'_').replace(/[^\w\-]/g,'')}.png`
-    });
-  }
-});
-
-/* Save function (persist ownedSkinsByCharacter and selectedSkin) */
-function save() {
-  try {
-    localStorage.totalScore = String(totalScore);
-    localStorage.coins = String(coins);
-    localStorage.selectedCharacter = selectedCharacter;
-    localStorage.unlocked = JSON.stringify(unlocked);
-    localStorage.athenaUnlocked = athenaUnlocked ? 'true' : 'false';
-    localStorage.skins = JSON.stringify(skins);
-    localStorage.selectedSkin = selectedSkin;
-    localStorage.ownedSkinsByCharacter = JSON.stringify(ownedSkinsByCharacter);
-  } catch (e) {
-    console.error('Failed to save to localStorage', e);
-  }
+const $ = id => document.getElementById(id);
+const store = (key,val) => {try {localStorage.setItem(key,JSON.stringify(val));}catch(e){console.warn('Save unavailable',e);}};
+const load = (key,def) => {try {const v=localStorage.getItem(key);return v===null?def:JSON.parse(v);}catch(e){return def;}};
+// Compatibility with earlier versions that used raw localStorage strings.
+const rawNumber = (key) => {const v=localStorage.getItem(key);let n=Number(v);return Number.isFinite(n)&&n>=0?n:0;};
+let coins=rawNumber('coins');let totalScore=rawNumber('totalScore');
+let selectedCharacter=localStorage.getItem('selectedCharacter')||'Aeneas';
+const standardNames=['Aeneas','Trojan Soldier','Achilles','Odysseus','Athena'];
+let unlocked=load('unlocked',['Aeneas']);if(!Array.isArray(unlocked))unlocked=['Aeneas'];
+if(localStorage.getItem('athenaUnlocked')==='true'&&!unlocked.includes('Athena'))unlocked.push('Athena');
+let classicSkins=load('skins',[]);if(!Array.isArray(classicSkins))classicSkins=[];
+let selectedSkin=localStorage.getItem('selectedSkin')||'';
+const heroImages={'Aeneas':'aeneas.png','Trojan Soldier':'trojan_soldier.png','Achilles':'achilles.png','Odysseus':'odysseus.png','Athena':'athena.png'};
+const heroPrices={'Trojan Soldier':50,'Achilles':500,'Odysseus':1000};
+const festiveSkins=[
+ {name:'Santa Aeneas',hero:'Aeneas',cost:100,file:'santa_aeneas.png'},
+ {name:'Elf Soldier',hero:'Trojan Soldier',cost:150,file:'elf_soldier.png'},
+ {name:'Nutcracker Odysseus',hero:'Odysseus',cost:250,file:'nutcracker_odysseus.png'},
+ {name:'Gingerbread Achilles',hero:'Achilles',cost:350,file:'gingerbread_achilles.png'},
+ {name:'Mrs Claus Athena',hero:'Athena',cost:500,file:'mrs claus_athena.png'}
+];
+// Saved under separate keys so turning the event off does not erase it.
+let festiveCoins=load('xmas_festiveCoins',0),presents=load('xmas_presents',0);
+let ownedFestiveSkins=load('xmas_ownedSkins',[]);
+if(!Array.isArray(ownedFestiveSkins))ownedFestiveSkins=[];
+let equippedFestiveSkins=load('xmas_equippedSkins',{});
+const questTemplates=[
+ {id:'rocks3',name:'Jump over 3 rocks in one run',target:3,reward:1,mode:'run',metric:'rocks'},
+ {id:'coins20',name:'Collect 20 coins in one run',target:20,reward:1,mode:'run',metric:'coins'},
+ {id:'score2500',name:'Reach 2,500 score in one run',target:2500,reward:2,mode:'run',metric:'score'},
+ {id:'duck10',name:'Duck under 10 broken walls across runs',target:10,reward:2,mode:'all',metric:'ducks'},
+ {id:'score10000',name:'Earn 10,000 score across runs',target:10000,reward:3,mode:'all',metric:'score'},
+ {id:'soldiers50',name:'Defeat 50 Greek soldiers across runs',target:50,reward:4,mode:'all',metric:'soldiers'},
+ {id:'score10000run',name:'Reach 10,000 score in one run',target:10000,reward:5,mode:'run',metric:'score'}
+];
+let quest=load('xmas_activeQuest',null);
+if(!questTemplates.some(q=>q.id===quest?.id))quest={id:'rocks3',progress:0,claimed:false};
+const qdef=()=>questTemplates.find(q=>q.id===quest.id);
+function saveAll(){
+  localStorage.setItem('coins',coins);localStorage.setItem('totalScore',totalScore);
+  localStorage.setItem('selectedCharacter',selectedCharacter);store('unlocked',unlocked);
+  localStorage.setItem('selectedSkin',selectedSkin);store('skins',classicSkins);
+  store('xmas_festiveCoins',festiveCoins);store('xmas_presents',presents);
+  store('xmas_ownedSkins',ownedFestiveSkins);store('xmas_equippedSkins',equippedFestiveSkins);store('xmas_activeQuest',quest);
 }
-
-/* HIGH SCORE MODULE */
-const HS_KEY = 'eft_highscore_v1'; // key used in localStorage
-
-// highscore object shape: { score: Number, name: String|null, date: ISOString|null }
-function loadHighscore() {
-  try {
-    const raw = localStorage.getItem(HS_KEY);
-    if (!raw) return { score: 0, name: null, date: null };
-    const obj = JSON.parse(raw);
-    if (typeof obj.score !== 'number') return { score: 0, name: null, date: null };
-    return obj;
-  } catch (e) {
-    console.error('Failed to load highscore:', e);
-    return { score: 0, name: null, date: null };
+let activeScreen='home';
+function showScreen(id){ if(!christmasOn&&['christmas','christmasShop'].includes(id))return;
+ for(const s of document.querySelectorAll('.screen'))s.classList.toggle('active',s.id===id);
+ activeScreen=id;renderUI();}
+for(const b of document.querySelectorAll('[data-screen]'))b.addEventListener('click',()=>showScreen(b.dataset.screen));
+$('christmasButton').hidden=!christmasOn;
+function notice(t){$('notice').textContent=t;}
+function renderUI(){
+ for(const e of document.querySelectorAll('.coinBalance'))e.textContent=coins;
+ for(const e of document.querySelectorAll('.festiveBalance'))e.textContent=festiveCoins;
+ $('totalScore').textContent=totalScore;$('characterDisplay').textContent=selectedCharacter;
+ $('score').textContent=score;$('health').textContent=health;$('speed').textContent=speed.toFixed(1);
+ $('presentCount').textContent=presents;renderQuest();renderShops();
+}
+function makeButton(text,fn){const b=document.createElement('button');b.textContent=text;b.addEventListener('click',fn);return b;}
+function renderShops(){
+ const shop=$('characterShop'),dress=$('dressingList'),skinList=$('skinList'),fest=$('festiveShopItems');
+ shop.replaceChildren();dress.replaceChildren();skinList.replaceChildren();fest.replaceChildren();
+ for(const [n,c] of Object.entries(heroPrices))shop.append(makeButton(unlocked.includes(n)?n+' (owned)':'Buy '+n+' ('+c+' coins)',()=>{
+ if(unlocked.includes(n)){alert('Already owned');return;}if(coins<c){alert('Not enough coins');return;}coins-=c;unlocked.push(n);saveAll();renderUI();}));
+ for(const n of standardNames){if(!unlocked.includes(n))continue;dress.append(makeButton(n===selectedCharacter?'✓ '+n:n,()=>{selectedCharacter=n;saveAll();renderUI();}));}
+ if(classicSkins.includes('Meow Meow Cat'))skinList.append(makeButton('Equip Meow Meow Cat (Aeneas)',()=>{selectedCharacter='Aeneas';selectedSkin='Meow Meow Cat';delete equippedFestiveSkins.Aeneas;saveAll();renderUI();}));
+ for(const s of festiveSkins){
+  if(ownedFestiveSkins.includes(s.name))skinList.append(makeButton('Equip '+s.name,()=>{selectedCharacter=s.hero;equippedFestiveSkins[s.hero]=s.name;saveAll();renderUI();}));
+  if(christmasOn)fest.append(makeButton(ownedFestiveSkins.includes(s.name)?s.name+' (owned)':'Buy '+s.name+' - '+s.cost+' festive coins',()=>buyFestiveSkin(s)));
+ }
+ skinList.append(makeButton('Use Default Skin',()=>{if(selectedCharacter==='Aeneas')selectedSkin='';delete equippedFestiveSkins[selectedCharacter];saveAll();renderUI();}));
+}
+function buyFestiveSkin(s){if(!christmasOn)return;if(ownedFestiveSkins.includes(s.name)){notice('Already owned');return;}if(festiveCoins<s.cost){alert('Not enough festive coins');return;}festiveCoins-=s.cost;ownedFestiveSkins.push(s.name);saveAll();renderUI();}
+function renderQuest(){const box=$('questBox');box.replaceChildren();if(!christmasOn)return;const q=qdef();const title=document.createElement('strong');title.textContent=q.name;box.append(title);
+ const prog=document.createElement('p');prog.textContent=Math.min(quest.progress,q.target)+' / '+q.target+' · Reward: 🎁 ×'+q.reward+' · '+(q.mode==='run'?'One run':'Across runs');box.append(prog);
+ const bar=document.createElement('div');bar.className='progress';const fill=document.createElement('span');fill.style.width=(Math.min(100,quest.progress/q.target*100))+'%';bar.append(fill);box.append(bar);
+ if(quest.progress>=q.target){box.append(makeButton('Claim '+q.reward+' present(s)',()=>claimQuest()));}
+}
+function claimQuest(){if(!christmasOn)return;const q=qdef();if(quest.progress<q.target)return;presents+=q.reward;chooseNewQuest(true);saveAll();renderUI();notice('Presents claimed!');}
+function chooseNewQuest(unpaid){const options=questTemplates.filter(q=>q.id!==quest.id);const next=options[Math.floor(Math.random()*options.length)];quest={id:next.id,progress:0,claimed:false};}
+$('refreshQuest').addEventListener('click',()=>{if(!christmasOn)return;if(coins<25){notice('You need 25 regular coins to refresh.');return;}coins-=25;chooseNewQuest(false);saveAll();renderUI();notice('New quest! 25 regular coins spent.');});
+$('openPresent').addEventListener('click',()=>{if(!christmasOn||presents<=0){notice('You have no presents.');return;}
+  const r=Math.random();const reward=r<.001?1000000:r<.01?500:r<.02?250:r<.10?100:r<.30?50:r<.60?25:10;
+  presents--;festiveCoins+=reward;saveAll();renderUI();notice('🎁 You found '+reward+' festive coins!');});
+function track(metric,value,kind='add'){
+ if(!christmasOn)return;const q=qdef();if(q.metric!==metric)return;
+ if(q.mode==='run'&&!running)return;
+ if(kind==='absolute')quest.progress=Math.max(quest.progress,value);else quest.progress+=value;
+ if(quest.progress>q.target)quest.progress=q.target;
+ saveAll();if(activeScreen==='christmas')renderQuest();
+}
+let score=0,health=3,speed=8,running=false,lane=2,obLane=2,obY=-110,obType='rock',coinLane=1,coinY=-280,action='run',actionUntil=0,hitDone=false,coinDone=false;
+const area=$('gameArea');let last=0,scoreAccumulator=0,runDifficulty='Normal';
+const speedBase={Easy:5,Normal:8,Hard:10,Legendary:12};
+const coinMult={Easy:1,Normal:2,Hard:3,Legendary:5};
+function randLane(){return 1+Math.floor(Math.random()*3);}
+function resetObstacle(){obLane=randLane();obY=-130;hitDone=false;const r=Math.random();obType=r<.40?'rock':r<.80?'wall':'soldier';
+ $('obstacle').src=obType==='rock'?'rock.png':obType==='wall'?'broken_wall.png':'greek_soldier.png';
+ $('obstacleFallback').textContent=obType==='rock'?'🪨':obType==='wall'?'🧱':'⚔️';}
+function resetCoin(){coinLane=randLane();coinY=-180-Math.random()*220;coinDone=false;}
+function spriteSrc(){if(ownedFestiveSkins.includes(equippedFestiveSkins[selectedCharacter])){const fs=festiveSkins.find(s=>s.name===equippedFestiveSkins[selectedCharacter]);if(fs)return fs.file;}
+ if(selectedCharacter==='Aeneas'&&selectedSkin==='Meow Meow Cat')return 'cat_aeneas.png';return heroImages[selectedCharacter]||'aeneas.png';}
+function position(el,fb,ln,y){el.style.left=((ln-.5)/3*100-6.7)+'%';el.style.top=y+'%';fb.style.left=el.style.left;fb.style.top=y+'%';fb.style.width=el.style.width||'13.333%';fb.style.height=el.style.height||'10%';}
+function showSprite(img,fb){let ok=img.complete&&img.naturalWidth>0;img.style.visibility=ok?'visible':'hidden';fb.style.display=ok?'none':'flex';}
+function drawRunner(now){const p=$('player');p.style.left=((lane-.5)/3*100-6.7)+'%';p.style.bottom=action==='jump'?'11%': '2%';p.style.height=action==='duck'?'6%':'10%';
+ const pfb=$('playerFallback');pfb.style.left=p.style.left;pfb.style.bottom=p.style.bottom;pfb.style.top='auto';pfb.style.width='13.333%';pfb.style.height=p.style.height;
+ const ob=$('obstacle'),coin=$('coinObj');position(ob,$('obstacleFallback'),obLane,obY);position(coin,$('coinFallback'),coinLane,coinY);showSprite(p,pfb);showSprite(ob,$('obstacleFallback'));showSprite(coin,$('coinFallback'));
+}
+function startRun(){score=0;health=selectedCharacter==='Athena'?5:3;lane=2;action='run';actionUntil=0;runDifficulty=$('difficulty').value;speed=speedBase[runDifficulty];scoreAccumulator=0;
+ if(christmasOn&&qdef().mode==='run')quest.progress=0;
+ $('player').src=spriteSrc();running=true;resetObstacle();resetCoin();showScreen('game');drawRunner(performance.now());}
+$('play').addEventListener('click',startRun);
+function endRun(){if(!running)return;running=false;saveAll();$('message').textContent='Run ended: '+score+' score. Collectible coins saved.';showScreen('home');}
+$('exitRun').addEventListener('click',endRun);
+function move(key){if(!running)return;if(key==='left')lane=Math.max(1,lane-1);if(key==='right')lane=Math.min(3,lane+1);if(key==='jump'||key==='duck'){action=key;actionUntil=performance.now()+650;$('message').textContent=key==='jump'?'Jumping!':'Ducking!';}drawRunner(performance.now());}
+for(const b of document.querySelectorAll('[data-move]'))b.addEventListener('click',()=>move(b.dataset.move));
+document.addEventListener('keydown',e=>{const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'duck',a:'left',d:'right',w:'jump',s:'duck'};if(map[e.key]&&running){e.preventDefault();if(!e.repeat)move(map[e.key]);}});
+let tx=0,ty=0;area.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY;},{passive:true});
+area.addEventListener('touchend',e=>{if(!running)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;move(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'jump':'duck');});
+function gameLoop(now){const dt=Math.min(0.05,(now-last||16)/1000);last=now;
+ if(running){if(action!=='run'&&now>=actionUntil)action='run';
+  // 30 score points per second. Speed increases only AFTER score 500, by one per 100 points.
+  scoreAccumulator+=dt*30;const gained=Math.floor(scoreAccumulator);if(gained){scoreAccumulator-=gained;score+=gained;totalScore+=gained;track('score',gained);}
+  speed=speedBase[runDifficulty]+Math.max(0,Math.floor((score-500)/100));
+  const delta=speed*dt*3.4;obY+=delta;coinY+=delta;
+  if(!coinDone&&coinY>=78&&coinY<90&&coinLane===lane){coinDone=true;const gainedCoins=coinMult[runDifficulty];coins+=gainedCoins;track('coins',1);$('message').textContent='Collected '+gainedCoins+' coin(s)!';}
+  if(coinY>105)resetCoin();
+  if(!hitDone&&obY>=77){hitDone=true;
+   if(obLane===lane){const safe=(obType==='rock'&&action==='jump')||(obType==='wall'&&action==='duck');
+    if(safe){if(obType==='rock')track('rocks',1);if(obType==='wall')track('ducks',1);$('message').textContent='Obstacle cleared!';}
+    else if(obType==='soldier'&&action==='jump'){track('soldiers',1);$('message').textContent='Soldier defeated!';}
+    else{health--; $('message').textContent='Hit!';if(health<=0)endRun();}
+   }
   }
+  if(obY>105) resetObstacle();
+  drawRunner(now);renderLive();if(gained||(!coinDone && coinY>=78))saveAll();
+ }
+ requestAnimationFrame(gameLoop);
 }
-
-function saveHighscore(hsObj) {
-  try {
-    localStorage.setItem(HS_KEY, JSON.stringify(hsObj));
-  } catch (e) {
-    console.error('Failed to save highscore:', e);
-  }
-}
-
-// wrap existing save() so highscore is persisted together with other data
-const _origSave = save;
-save = function() {
-  try {
-    _origSave();
-    if (typeof highscore !== 'undefined' && highscore && typeof highscore.score === 'number') {
-      saveHighscore(highscore);
-    }
-  } catch (e) {
-    console.error('Error in wrapped save():', e);
-    _origSave();
-  }
-};
-
-// in-memory highscore (loaded on startup)
-let highscore = loadHighscore();
-
-// ensure the highscore is visible in the UI; create nodes if missing
-function ensureHighscoreUI() {
-  // Home screen display
-  let homeHs = document.getElementById('highscore');
-  if (!homeHs) {
-    const homeEl = document.getElementById('home');
-    if (homeEl) {
-      const h = document.createElement('h2');
-      h.innerHTML = "Highscore: <span id='highscore'>0</span>";
-      const ref = document.getElementById('totalScore');
-      // safe insertion: if ref exists insert after it, otherwise append to home
-      if (ref && ref.parentNode) {
-        // insert after ref
-        if (ref.nextSibling) ref.parentNode.insertBefore(h, ref.nextSibling);
-        else ref.parentNode.appendChild(h);
-      } else {
-        homeEl.appendChild(h);
-      }
-    }
-    homeHs = document.getElementById('highscore');
-  }
-
-  // Game screen display (append to the game header)
-  let gameHs = document.getElementById('gameHighscore');
-  if (!gameHs) {
-    const scoreHeader = document.querySelector("#game h2");
-    if (scoreHeader) {
-      const span = document.createElement('span');
-      span.id = 'gameHighscore';
-      span.style.marginLeft = '12px';
-      span.textContent = ` | Highscore: ${highscore.score}`;
-      scoreHeader.appendChild(span);
-      gameHs = span;
-    }
-  }
-
-  // set values
-  if (homeHs) homeHs.textContent = String(highscore.score);
-  if (gameHs) gameHs.textContent = ` | Highscore: ${highscore.score}`;
-}
-
-// initialize UI immediately (safe: elements exist)
-ensureHighscoreUI();
-
-// Call this when the current run finishes (or whenever you want to check)
-// It compares currentScore (Number) to saved highscore, updates, saves, and returns true if new HS.
-function checkAndUpdateHighscore(currentScore, playerName = null) {
-  if (typeof currentScore !== 'number') currentScore = Number(currentScore) || 0;
-  if (currentScore > (highscore.score || 0)) {
-    highscore = {
-      score: currentScore,
-      name: playerName || null,
-      date: (new Date()).toISOString()
-    };
-    saveHighscore(highscore);
-    // update UI immediately
-    const hsEl = document.getElementById('highscore');
-    if (hsEl) hsEl.textContent = String(highscore.score);
-    const gameHs = document.getElementById('gameHighscore');
-    if (gameHs) gameHs.textContent = ` | Highscore: ${highscore.score}`;
-    // optional: flash action text
-    try {
-      action.textContent = 'New Highscore!';
-      setTimeout(()=>{ if (playerState === 'run') action.textContent = 'Run'; }, 2000);
-    } catch(e){/*ignore*/}
-
-    return true;
-  }
-  return false;
-}
-
-/* UI updates */
-function showScreen(id) {
-  ['home','shop','dressing','game','aeneasSkins'].forEach(x => {
-    const el = document.getElementById(x);
-    if (el) el.style.display = 'none';
-  });
-  const target = document.getElementById(id);
-  if (target) target.style.display = 'block';
-  if (id === 'aeneasSkins' || id === 'shop') renderShopSkins();
-  updateUI();
-}
-
-function updateUI() {
-  document.getElementById('totalScore').textContent = totalScore;
-  document.getElementById('coins').textContent = coins;
-  document.getElementById('charName').textContent = selectedCharacter;
-  document.getElementById('score').textContent = score;
-  document.getElementById('health').textContent = health;
-  const athBtn = document.getElementById('athenaButton');
-  if (athBtn) athBtn.style.display = athenaUnlocked || unlocked.includes('Athena') ? 'inline-block' : 'none';
-  updateUnlockProgressUI();
-}
-
-/* progress indicator for Odysseus -> Athena unlock */
-function updateUnlockProgressUI() {
-  const home = document.getElementById('home');
-  if (!home) return;
-  let prog = document.getElementById('odysseusProgress');
-  if (!prog) {
-    prog = document.createElement('div');
-    prog.id = 'odysseusProgress';
-    prog.style.marginTop = '8px';
-    home.appendChild(prog);
-  }
-  const current = totalScore;
-  const needed = 10000;
-  prog.textContent = (athenaUnlocked || unlocked.includes('Athena')) ? 'Athena unlocked' : `Odysseus progress: ${Math.min(current, needed)} / ${needed}`;
-}
-
-/* Purchase character: grants unlock and default skins; optionally grant silver/gold when price is 0 */
-function buyCharacter(name, cost) {
-  // If Athena has been unlocked by progress, allow claiming for free
-  if (name === 'Athena' && athenaUnlocked) cost = 0;
-
-  if (!Array.isArray(unlocked)) unlocked = ["Aeneas"];
-
-  if (!unlocked.includes(name) && coins >= cost) {
-    coins -= cost;
-    unlocked.push(name);
-
-    // Grant free/default skins and optionally silver/gold if their price === 0
-    const skinsToGrant = characters[name].baseSkins.filter(s => s.price === 0).map(s => s.id);
-    ownedSkinsByCharacter[name] = Array.from(new Set([...(ownedSkinsByCharacter[name] || []), ...skinsToGrant]));
-
-    // Ensure default always present
-    const defId = characters[name].baseSkins.find(s=>s.id==='default')?.id;
-    if (defId && !ownedSkinsByCharacter[name].includes(defId)) ownedSkinsByCharacter[name].push(defId);
-
-    save();
-    updateUI();
-    renderShopSkins();
-    alert(name + ' purchased!');
-  } else {
-    if (unlocked.includes(name)) {
-      alert(name + ' is already unlocked.');
-    } else {
-      alert('Not enough coins.');
-    }
-  }
-}
-
-/* Buy skin for a character
-   Enforces: To buy 'gold', character must already own 'silver' for that character.
-*/
-function buySkinForCharacter(characterName, skinId, price) {
-  if (!ownedSkinsByCharacter[characterName]) ownedSkinsByCharacter[characterName] = [];
-
-  // Enforce Silver-before-Gold rule
-  if (skinId === 'gold') {
-    const ownsSilver = ownedSkinsByCharacter[characterName].includes('silver');
-    if (!ownsSilver) {
-      alert('You must purchase the Silver skin for ' + characterName + ' before buying Gold.');
-      return;
-    }
-  }
-
-  if (!ownedSkinsByCharacter[characterName].includes(skinId)) {
-    if (coins >= price) {
-      coins -= price;
-      ownedSkinsByCharacter[characterName].push(skinId);
-      save();
-      renderShopSkins();
-      updateUI();
-      alert('Skin purchased!');
-    } else {
-      alert('Not enough coins for this skin.');
-    }
-  } else {
-    alert('You already own this skin.');
-  }
-}
-
-/* Select skin for a character: stored as "Character:skinId" */
-function selectSkinForCharacter(characterName, skinId) {
-  // If character is Athena and athenaUnlocked, auto-grant default skin if missing
-  if (characterName === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
-    if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
-    const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
-    if (def && !ownedSkinsByCharacter['Athena'].includes(def)) {
-      ownedSkinsByCharacter['Athena'].push(def);
-      save();
-    }
-  }
-
-  if ((ownedSkinsByCharacter[characterName] || []).includes(skinId)) {
-    selectedSkin = `${characterName}:${skinId}`;
-    save();
-    setCharacterSprite();
-    renderShopSkins();
-    updateUI();
-  } else {
-    alert('You do not own this skin.');
-  }
-}
-
-/* When selecting a character (dressing), update selectedCharacter and re-render skins */
-function selectCharacter(n) {
-  if (unlocked.includes(n) || (n === 'Athena' && athenaUnlocked) || unlocked.includes('Athena')) {
-    selectedCharacter = n;
-    // Ensure Athena default skin is owned when selecting (if unlocked)
-    if (n === 'Athena' && (athenaUnlocked || unlocked.includes('Athena'))) {
-      if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
-      const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
-      if (def && !ownedSkinsByCharacter['Athena'].includes(def)) {
-        ownedSkinsByCharacter['Athena'].push(def);
-        save();
-      }
-    }
-    save();
-    setCharacterSprite();
-    renderShopSkins();
-    updateUI();
-  } else {
-    alert(n + ' is locked. Buy it from the shop first.');
-  }
-}
-
-/* Sprite selection: check selectedSkin and fall back to default sprite for the character */
-function setCharacterSprite(){
-  const parts = (selectedSkin || '').split(':');
-  const selChar = parts[0] || selectedCharacter;
-  const skinId = parts[1] || 'default';
-  const map = {};
-  Object.keys(characters).forEach(chr => {
-    characters[chr].baseSkins.forEach(s => map[`${chr}:${s.id}`] = s.src);
-    const def = characters[chr].baseSkins.find(s => s.id === 'default');
-    if (def) map[`${chr}:default`] = def.src;
-  });
-  player.src = map[`${selChar}:${skinId}`] || (characters[selectedCharacter].baseSkins.find(s=>s.id==='default') || {}).src || 'aeneas.png';
-}
-
-/* Render skins for the currently selectedCharacter inside the skins panel */
-function renderShopSkins() {
-  const panel = document.getElementById('skinsList');
-  const title = document.getElementById('skinsTitle');
-  const chr = selectedCharacter || 'Aeneas';
-  title.textContent = `${chr} Skins`;
-  panel.innerHTML = '';
-
-  const skinsArr = characters[chr].baseSkins;
-  skinsArr.forEach(s => {
-    const owned = (ownedSkinsByCharacter[chr] || []).includes(s.id);
-    const isSelected = selectedSkin === `${chr}:${s.id}` || (s.id === 'default' && !selectedSkin.startsWith(chr + ':'));
-    const div = document.createElement('div');
-    div.style.display = 'inline-block';
-    div.style.margin = '8px';
-    div.style.textAlign = 'center';
-
-    // Build inner HTML: show image, name, and button. If 'gold' and silver not owned, show note and disable buy.
-    let controlsHtml = '';
-    if (owned) {
-      controlsHtml = `<button onclick="selectSkinForCharacter('${chr}','${s.id}')">${isSelected ? 'Using' : 'Use'}</button>`;
-    } else {
-      // Determine if Gold should be disabled because Silver is not owned
-      if (s.id === 'gold') {
-        const hasSilver = (ownedSkinsByCharacter[chr] || []).includes('silver');
-        if (!hasSilver) {
-          controlsHtml = `<button disabled>Buy (${s.price})</button><div class="small" style="color:orange">Requires Silver skin first</div>`;
-        } else {
-          controlsHtml = `<button onclick="buySkinForCharacter('${chr}','${s.id}', ${s.price})">Buy (${s.price} coins)</button>`;
-        }
-      } else {
-        // For default/silver/other skins
-        controlsHtml = `<button onclick="buySkinForCharacter('${chr}','${s.id}', ${s.price})">Buy (${s.price} coins)</button>`;
-      }
-    }
-
-    div.innerHTML = `
-      <img src="${s.src}" alt="${s.name}" style="width:80px;height:80px;display:block;border: ${isSelected ? '3px solid gold' : '1px solid #ccc'}; margin-bottom:4px">
-      <strong>${s.name}</strong><br>
-      ${controlsHtml}
-    `;
-    panel.appendChild(div);
-  });
-}
-
-/* Game logic below (mostly unchanged) */
-function startGame() {
-  score = 0;
-  health = selectedCharacter === 'Athena' ? 5 : 3;
-  obstacleSpeed = 8;
-  running = true;
-  setCharacterSprite();
-  resetObstacle();
-  resetCoin();
-  showScreen('game');
-}
-
-function resetObstacle() {
-  obstacleLane = Math.floor(Math.random() * 3) + 1;
-  obstacleY = 0;
-  let r = Math.random();
-  obstacleType = r < .33 ? 'jump' : r < .66 ? 'duck' : 'normal';
-  obstacle.src = obstacleType === 'jump' ? 'rock.png' : obstacleType === 'duck' ? 'broken_wall.png' : 'greek_soldier.png';
-}
-
-function resetCoin() {
-  coinLane = Math.floor(Math.random() * 3) + 1;
-  coinY = 0;
-}
-
-function laneX(l) { return l === 1 ? 60 : l === 2 ? 260 : 460; }
-
-/* Shared actions */
-function moveLeft() { playerLane = Math.max(1, playerLane - 1); }
-function moveRight() { playerLane = Math.min(3, playerLane + 1); }
-function jump() {
-  playerState = 'jump';
-  action.textContent = 'Jump';
-  setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700);
-}
-function duck() {
-  playerState = 'duck';
-  action.textContent = 'Duck';
-  setTimeout(() => { playerState = 'run'; action.textContent = 'Run'; }, 700);
-}
-
-/* Keyboard handler */
-document.addEventListener('keydown', e => {
-  if (e.key === 'ArrowLeft') moveLeft();
-  if (e.key === 'ArrowRight') moveRight();
-  if (e.key === 'ArrowUp') jump();
-  if (e.key === 'ArrowDown') duck();
-  player.style.left = laneX(playerLane) + 'px';
-});
-
-/* Swipe detection */
-(function enableSwipe(el) {
-  if (!el) return;
-  let startX = 0, startY = 0, startTime = 0;
-  const MIN_DISTANCE = 40, MAX_OFF_AXIS = 80, MAX_TIME = 700;
-  function onStart(x, y) { startX = x; startY = y; startTime = Date.now(); }
-  function onEnd(x, y) {
-    const dx = x - startX, dy = y - startY, dt = Date.now() - startTime;
-    if (dt > MAX_TIME) return;
-    if (Math.abs(dx) < MIN_DISTANCE && Math.abs(dy) < MIN_DISTANCE) return;
-    if (Math.abs(dx) > Math.abs(dy)) {
-      if (Math.abs(dy) > MAX_OFF_AXIS) return;
-      if (dx > 0) moveRight(); else moveLeft();
-    } else {
-      if (Math.abs(dx) > MAX_OFF_AXIS) return;
-      if (dy > 0) duck(); else jump();
-    }
-    player.style.left = laneX(playerLane) + 'px';
-  }
-  el.addEventListener('touchstart', e => { const t = e.touches[0]; onStart(t.clientX, t.clientY); }, { passive: true });
-  el.addEventListener('touchend', e => { const t = e.changedTouches[0]; onEnd(t.clientX, t.clientY); });
-  let mouseDown = false;
-  el.addEventListener('mousedown', e => { mouseDown = true; onStart(e.clientX, e.clientY); });
-  window.addEventListener('mouseup', e => { if (!mouseDown) return; mouseDown = false; onEnd(e.clientX, e.clientY); });
-})(document.getElementById('gameArea'));
-
-/* Game loop */
-setInterval(() => {
-  if (!running) return;
-  score++; totalScore++;
-
-  // Athena unlock: persistent totalScore (cumulative across runs)
-  if (selectedCharacter === 'Odysseus' && totalScore >= 10000 && !athenaUnlocked) {
-    athenaUnlocked = true;
-    if (!unlocked.includes('Athena')) unlocked.push('Athena');
-
-    // Ensure Athena default skin is granted immediately
-    if (!Array.isArray(ownedSkinsByCharacter['Athena'])) ownedSkinsByCharacter['Athena'] = [];
-    const def = characters['Athena'].baseSkins.find(s=>s.id==='default')?.id;
-    if (def && !ownedSkinsByCharacter['Athena'].includes(def)) ownedSkinsByCharacter['Athena'].push(def);
-
-    save();
-    updateUI();
-    alert('Athena Unlocked!');
-  }
-
-  if (score >= 500) obstacleSpeed = 8 + Math.floor((score - 500) / 100);
-  obstacleY += obstacleSpeed; coinY += obstacleSpeed;
-  obstacle.style.left = laneX(obstacleLane) + 'px'; obstacle.style.top = obstacleY + 'px';
-  coinObj.style.left = (laneX(coinLane) + 15) + 'px'; coinObj.style.top = coinY + 'px';
-
-  const PLAYER_Y_THRESHOLD = 700;
-  if (coinY > PLAYER_Y_THRESHOLD) {
-    if (coinLane === playerLane) { coins += 10; resetCoin(); }
-    else if (coinY > 800) resetCoin();
-  }
-
-  if (obstacleY > 700) {
-    if (obstacleLane === playerLane) {
-      let hit = (obstacleType === 'normal') || (obstacleType === 'jump' && playerState !== 'jump') || (obstacleType === 'duck' && playerState !== 'duck');
-      if (hit) {
-        health--;
-        if (health <= 0) {
-          running = false;
-
-          // Check highscore for this run and optionally prompt for a name
-          const wasNewHS = checkAndUpdateHighscore(score);
-          if (wasNewHS) {
-            // Prompt for a name (optional). Remove if you don't want prompts.
-            const name = prompt('New Highscore! Enter your name (optional):', '') || null;
-            if (name) {
-              // update the highscore with the provided name
-              checkAndUpdateHighscore(score, name);
-            }
-            alert('Game Over - New Highscore: ' + score + (name ? ' (' + name + ')' : ''));
-          } else {
-            alert('Game Over');
-          }
-
-          // persist overall state and return to home
-          save();
-          showScreen('home');
-          return;
-        }
-      }
-    }
-    resetObstacle();
-  }
-
-  player.style.left = laneX(playerLane) + 'px';
-  updateUI(); save();
-}, 30);
-
-/* Initial UI setup */
-setCharacterSprite();
-renderShopSkins();
-showScreen('home');
-
-/* Simple helper to add coins for testing */
-function addCoins(n) {
-  coins += n;
-  save();
-  updateUI();
-}
-
-/* Wire up a small "add coins" debug button on load and keyboard shortcut */
-document.addEventListener('DOMContentLoaded', () => {
-  // ensure UI shows initial state
-  updateUI();
-
-  // attach a keyboard shortcut for debug add coins (press C)
-  document.addEventListener('keydown', e => {
-    if (e.key === 'C' || e.key === 'c') {
-      addCoins(500);
-      alert('+500 coins');
-    }
-  });
-
-  // render skins if you open the skins screen by default
-  renderShopSkins();
-});
-
-/* Expose some functions to global for buttons */
-window.buySkinForCharacter = buySkinForCharacter;
-window.buyCharacter = buyCharacter;
-window.selectCharacter = selectCharacter;
-window.showScreen = showScreen;
-window.startGame = startGame;
-window.renderShopSkins = renderShopSkins;
-window.addCoins = addCoins;
-
-</script>
-</body>
-</html>
+function renderLive(){$('score').textContent=score;$('health').textContent=health;$('speed').textContent=speed.toFixed(0);}
+window.addEventListener('beforeunload',saveAll);showScreen('home');requestAnimationFrame(gameLoop);
+</script></body></html>
